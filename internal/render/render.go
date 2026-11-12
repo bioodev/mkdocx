@@ -19,8 +19,28 @@ import (
 	"github.com/bioodev/mkdocx/internal/md"
 )
 
-// Meta son los metadatos opcionales del documento.
-type Meta struct{ Title, Author string }
+// Options son los metadatos opcionales y la plantilla base del documento.
+// Base es la ruta de un .docx (cuerpo vacío) cuyo encabezado, pie, estilos y
+// márgenes se conservan; el contenido se añade a continuación.
+type Options struct{ Title, Author, Base string }
+
+// DefaultFont es la fuente de los documentos nuevos (sin --base).
+const DefaultFont = "Arial"
+
+// newDocument crea un documento vacío con la fuente por defecto de mkdocx.
+func newDocument() (domain.Document, error) {
+	doc := docx.NewDocument()
+	// NewDocumentBuilder().Build() rechaza documentos vacíos; docxgo expone el
+	// ajuste por aserción de interfaz, igual que lo hace su propio builder.
+	setter, ok := doc.(interface{ SetDefaultFont(string) error })
+	if !ok {
+		return nil, fmt.Errorf("docxgo ya no expone SetDefaultFont")
+	}
+	if err := setter.SetDefaultFont(DefaultFont); err != nil {
+		return nil, err
+	}
+	return doc, nil
+}
 
 // maxImageWidthPx y maxImageHeightPx son el área útil aproximada (6,5" x 9"
 // a 96 dpi); las imágenes se escalan manteniendo la proporción.
@@ -44,8 +64,17 @@ type renderer struct {
 
 // Render devuelve el contenido de un .docx. Las rutas de imagen relativas se
 // resuelven contra baseDir.
-func Render(blocks []md.Block, baseDir string, meta Meta) ([]byte, error) {
-	r := &renderer{doc: docx.NewDocument(), baseDir: baseDir}
+func Render(blocks []md.Block, baseDir string, meta Options) ([]byte, error) {
+	r := &renderer{baseDir: baseDir}
+	var err error
+	if meta.Base != "" {
+		r.doc, err = docx.OpenDocument(meta.Base)
+		if err != nil {
+			return nil, &InputError{fmt.Errorf("plantilla base no válida %s: %v", meta.Base, err)}
+		}
+	} else if r.doc, err = newDocument(); err != nil {
+		return nil, err
+	}
 	if meta.Title != "" || meta.Author != "" {
 		if err := r.doc.SetMetadata(&domain.Metadata{Title: meta.Title, Creator: meta.Author}); err != nil {
 			return nil, err
@@ -65,7 +94,11 @@ func Render(blocks []md.Block, baseDir string, meta Meta) ([]byte, error) {
 	if _, err := r.doc.WriteTo(&buf); err != nil {
 		return nil, fmt.Errorf("escribir docx: %w", err)
 	}
-	return injectNumbering(buf.Bytes(), r.ordered)
+	out, err := injectNumbering(buf.Bytes(), r.ordered)
+	if err != nil || meta.Base != "" {
+		return out, err // con --base se respeta la fuente de la plantilla
+	}
+	return useDefaultFont(out)
 }
 
 func (r *renderer) block(b md.Block) error {
@@ -186,7 +219,7 @@ func (r *renderer) newNumbering(start int) int {
 		start = 1
 	}
 	r.ordered = append(r.ordered, start)
-	return len(r.ordered) + 1
+	return numIDBullet + len(r.ordered)
 }
 
 func (r *renderer) list(l *md.List, numID, level int) error {

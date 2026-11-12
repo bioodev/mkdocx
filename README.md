@@ -5,6 +5,8 @@ CLI en Go, liviano y sin dependencias de runtime, que genera `.docx`:
 ```
 mkdocx build entrada.md -o salida.docx [--title T] [--author A]
 mkdocx fill  plantilla.docx --data datos.json -o salida.docx [--strict]
+mkdocx base  -o base.docx --logo logo.png --footer "Empresa" --title-color "#0380F9"   # base con logo, pie y color de títulos
+mkdocx build entrada.md --base base.docx -o salida.docx       # usa la base (cabecera, pie, estilos)
 ```
 
 - Binario estático de ~5 MB (`make size` falla si supera 10 MB).
@@ -36,10 +38,14 @@ GITHUB_TOKEN=… make publish VERSION=v0.1.0        # todo automático vía API 
 ```
 SSH solo sirve para Git (commits y tags); los releases y sus binarios son de la plataforma GitHub y solo se crean desde la web o la API (con token). Si falla a medias, vuelve a ejecutarlo: reutiliza el tag y el release y sube solo lo que falta.
 
+## Fuente
+Los documentos nuevos usan **Arial** (títulos y texto) y Consolas para código. Con `--base` se respeta la fuente de la plantilla. Para cambiar el default, edita `DefaultFont` en `internal/render/render.go`.
+
 ## Limitaciones
 - Plantillas: solo `{{clave}}` / `{{a.b}}` planas (sin bucles ni arrays).
 - Markdown: sin notas al pie, HTML embebido, fórmulas ni tachado.
 - Imágenes: solo PNG y JPEG locales; las remotas se convierten en enlace.
+- `--base`: el cuerpo de la plantilla debe estar vacío (el contenido se añade al final).
 
 ## Códigos de salida
 `0` ok · `1` uso o entrada inválida · `2` fallo interno.

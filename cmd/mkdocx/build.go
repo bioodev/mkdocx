@@ -3,6 +3,7 @@ package main
 import (
 	"flag"
 	"io"
+	"os"
 	"path/filepath"
 
 	"github.com/bioodev/mkdocx/internal/md"
@@ -15,12 +16,18 @@ func cmdBuild(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 	out := fs.String("o", "", "archivo de salida (- = stdout)")
 	title := fs.String("title", "", "título del documento")
 	author := fs.String("author", "", "autor del documento")
+	base := fs.String("base", "", "plantilla .docx base (cabecera, pie, estilos)")
 	in, err := parse(fs, args)
 	if err != nil {
 		return err
 	}
 	if in == "" || *out == "" {
 		return userErr("uso: mkdocx build <entrada.md|-> -o <salida.docx|->")
+	}
+	if *base != "" {
+		if _, err := os.Stat(*base); err != nil {
+			return userErr("no se puede leer la plantilla base %s: %v", *base, err)
+		}
 	}
 	src, err := readInput(in, stdin)
 	if err != nil {
@@ -37,7 +44,7 @@ func cmdBuild(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 	if in != "-" {
 		baseDir = filepath.Dir(in)
 	}
-	data, err := render.Render(res.Blocks, baseDir, render.Meta{Title: *title, Author: *author})
+	data, err := render.Render(res.Blocks, baseDir, render.Options{Title: *title, Author: *author, Base: *base})
 	if err != nil {
 		return asUserIfInput(err)
 	}

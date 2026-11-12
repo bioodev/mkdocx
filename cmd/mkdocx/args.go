@@ -35,7 +35,7 @@ func parse(fs *flag.FlagSet, args []string) (string, error) {
 
 func fprintln(w io.Writer, a ...any) { fmt.Fprintln(w, a...) }
 
-// asUserIfInput clasifica como error de usuario los fallos de imagen (rutas/formatos).
+// asUserIfInput clasifica como error de usuario los fallos de imagen o plantilla.
 func asUserIfInput(err error) error {
 	var ie *render.InputError
 	if errors.As(err, &ie) {

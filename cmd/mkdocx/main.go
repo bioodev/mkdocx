@@ -33,6 +33,8 @@ const usage = `mkdocx - genera documentos .docx
 
 Uso:
   mkdocx build <entrada.md|-> -o <salida.docx|-> [--title T] [--author A]
+  mkdocx build <entrada.md|-> --base <plantilla.docx> -o <salida.docx>
+  mkdocx base  -o <plantilla.docx> [--logo logo.png] [--footer "Empresa"] [--title-color #RRGGBB]
   mkdocx fill  <plantilla.docx> --data <datos.json|-> -o <salida.docx|-> [--strict]
   mkdocx --version
 
@@ -59,6 +61,8 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		return 0
 	case "build":
 		err = cmdBuild(args[1:], stdin, stdout, stderr)
+	case "base":
+		err = cmdBase(args[1:], stdout)
 	case "fill":
 		err = cmdFill(args[1:], stdin, stdout, stderr)
 	default:

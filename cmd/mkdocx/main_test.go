@@ -208,3 +208,102 @@ func TestFillEndToEnd(t *testing.T) {
 		t.Fatalf("plantilla inexistente: code=%d", code)
 	}
 }
+
+func leerParte(t *testing.T, docx, parte string) string {
+	t.Helper()
+	zr, err := zip.OpenReader(docx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer zr.Close()
+	for _, f := range zr.File {
+		if f.Name == parte {
+			rc, _ := f.Open()
+			var b bytes.Buffer
+			b.ReadFrom(rc)
+			rc.Close()
+			return b.String()
+		}
+	}
+	return ""
+}
+
+func TestBaseYBuildConBase(t *testing.T) {
+	tmp := t.TempDir()
+	base := filepath.Join(tmp, "base.docx")
+	logo := filepath.Join("..", "..", "testdata", "azul.png")
+	if code, _, se := exec(t, "", "base", "-o", base, "--logo", logo, "--footer", "ACME"); code != 0 {
+		t.Fatalf("base: code=%d %s", code, se)
+	}
+	if !strings.Contains(leerParte(t, base, "word/footer1.xml")+leerParte(t, base, "word/footer2.xml"), "ACME") {
+		t.Error("el pie no contiene el texto")
+	}
+	md := escribir(t, "x.md", "# Hola\n\n- uno\n- dos\n\n1. a\n2. b")
+	out := filepath.Join(tmp, "out.docx")
+	if code, _, se := exec(t, "", "build", md, "--base", base, "-o", out); code != 0 {
+		t.Fatalf("build --base: code=%d %s", code, se)
+	}
+	esZipValido(t, out)
+	zr, _ := zip.OpenReader(out)
+	defer zr.Close()
+	var header bool
+	for _, f := range zr.File {
+		if strings.HasPrefix(f.Name, "word/header") && strings.HasSuffix(f.Name, ".xml") {
+			header = true
+		}
+	}
+	if !header {
+		t.Error("el docx final perdió la cabecera de la base")
+	}
+	// Segunda pasada: la salida ya trae numbering.xml, se usa como base (rama de fusión).
+	out2 := filepath.Join(tmp, "out2.docx")
+	if code, _, se := exec(t, "", "build", md, "--base", out, "-o", out2); code != 0 {
+		t.Fatalf("base con numbering previo: code=%d %s", code, se)
+	}
+	if n := leerParte(t, out2, "word/numbering.xml"); strings.Count(n, `w:abstractNumId="9001"`) < 2 {
+		t.Errorf("numbering no fusionado: %s", n)
+	}
+}
+
+func TestBaseErrores(t *testing.T) {
+	tmp := t.TempDir()
+	if code, _, se := exec(t, "", "base", "-o", filepath.Join(tmp, "b.docx"), "--logo", "/no/logo.png"); code != 1 || !strings.Contains(se, "/no/logo.png") {
+		t.Errorf("logo inexistente: code=%d %q", code, se)
+	}
+	md := escribir(t, "x.md", "hola")
+	if code, _, se := exec(t, "", "build", md, "--base", "/no/base.docx", "-o", filepath.Join(tmp, "o.docx")); code != 1 || !strings.Contains(se, "/no/base.docx") {
+		t.Errorf("base inexistente: code=%d %q", code, se)
+	}
+	corrupta := escribir(t, "c.docx", "no soy zip")
+	if code, _, _ := exec(t, "", "build", md, "--base", corrupta, "-o", filepath.Join(tmp, "o.docx")); code != 1 {
+		t.Errorf("base corrupta: code=%d", code)
+	}
+}
+
+func TestBaseColorTitulos(t *testing.T) {
+	tmp := t.TempDir()
+	base := filepath.Join(tmp, "b.docx")
+	if code, _, se := exec(t, "", "base", "-o", base, "--title-color", "#0380f9"); code != 0 {
+		t.Fatalf("code=%d %s", code, se)
+	}
+	md := escribir(t, "x.md", "# T\n\n## S")
+	out := filepath.Join(tmp, "o.docx")
+	if code, _, se := exec(t, "", "build", md, "--base", base, "-o", out); code != 0 {
+		t.Fatalf("code=%d %s", code, se)
+	}
+	st := leerParte(t, out, "word/styles.xml")
+	for _, id := range []string{"Heading1", "Heading2", "Title"} {
+		i := strings.Index(st, `w:styleId="`+id+`"`)
+		j := i + strings.Index(st[i:], "</w:style>")
+		if !strings.Contains(st[i:j], `<w:color w:val="0380F9"/>`) {
+			t.Errorf("%s sin color", id)
+		}
+	}
+	// el color no debe tocar el texto normal ni el orden del esquema (color antes de sz)
+	if !strings.Contains(st, `<w:color w:val="0380F9"/><w:sz `) {
+		t.Error("color mal ubicado")
+	}
+	if code, _, se := exec(t, "", "base", "-o", filepath.Join(tmp, "c.docx"), "--title-color", "azul"); code != 1 || !strings.Contains(se, "azul") {
+		t.Errorf("color inválido: code=%d %q", code, se)
+	}
+}

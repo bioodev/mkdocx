@@ -24,7 +24,7 @@ func build(t *testing.T, src, dir string) map[string]string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	b, err := Render(res.Blocks, dir, Meta{Title: "T", Author: "A"})
+	b, err := Render(res.Blocks, dir, Options{Title: "T", Author: "A"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -94,7 +94,7 @@ func TestRenderEscapaXML(t *testing.T) {
 func TestRenderListasOrdenadasReinician(t *testing.T) {
 	p := build(t, "1. a\n2. b\n\ntexto\n\n1. c\n", ".")
 	n := p["word/numbering.xml"]
-	if !strings.Contains(n, `w:numId="2"`) || !strings.Contains(n, `w:numId="3"`) {
+	if !strings.Contains(n, `w:numId="9002"`) || !strings.Contains(n, `w:numId="9003"`) {
 		t.Errorf("esperaba dos instancias de lista ordenada: %s", n)
 	}
 }
@@ -109,7 +109,7 @@ func TestRenderListaOrdenadaEmpiezaEn(t *testing.T) {
 
 func TestRenderImagenFaltante(t *testing.T) {
 	res, _ := md.Parse([]byte("![x](no-existe.png)"))
-	_, err := Render(res.Blocks, "/tmp", Meta{})
+	_, err := Render(res.Blocks, "/tmp", Options{})
 	if err == nil || !strings.Contains(err.Error(), "no-existe.png") {
 		t.Fatalf("error esperado con la ruta, got %v", err)
 	}
@@ -119,14 +119,14 @@ func TestRenderImagenFormatoInvalido(t *testing.T) {
 	dir := t.TempDir()
 	os.WriteFile(filepath.Join(dir, "a.png"), []byte("no soy png"), 0o644)
 	res, _ := md.Parse([]byte("![x](a.png)"))
-	if _, err := Render(res.Blocks, dir, Meta{}); err == nil || !strings.Contains(err.Error(), "PNG") {
+	if _, err := Render(res.Blocks, dir, Options{}); err == nil || !strings.Contains(err.Error(), "PNG") {
 		t.Fatalf("esperaba error de formato, got %v", err)
 	}
 }
 
 func TestRenderImagenInputError(t *testing.T) {
 	res, _ := md.Parse([]byte("![x](no-existe.png)"))
-	_, err := Render(res.Blocks, "/tmp", Meta{})
+	_, err := Render(res.Blocks, "/tmp", Options{})
 	var ie *InputError
 	if !errors.As(err, &ie) {
 		t.Fatalf("esperaba *InputError, got %T: %v", err, err)
@@ -138,7 +138,7 @@ func TestRenderImagenRutaEscapada(t *testing.T) {
 	png := []byte{0x89, 'P', 'N', 'G', 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 'I', 'H', 'D', 'R', 0, 0, 0, 1, 0, 0, 0, 1, 8, 6, 0, 0, 0, 0x1f, 0x15, 0xc4, 0x89}
 	os.WriteFile(filepath.Join(dir, "mi foto.png"), png, 0o644)
 	res, _ := md.Parse([]byte("![x](mi%20foto.png)"))
-	if _, err := Render(res.Blocks, dir, Meta{}); err != nil {
+	if _, err := Render(res.Blocks, dir, Options{}); err != nil {
 		t.Fatalf("no resolvió la ruta escapada: %v", err)
 	}
 }
@@ -172,7 +172,7 @@ func pngDe(t *testing.T, w, h int) []byte {
 
 func mustRender(t *testing.T, blocks []md.Block, dir string) []byte {
 	t.Helper()
-	b, err := Render(blocks, dir, Meta{})
+	b, err := Render(blocks, dir, Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -269,5 +269,44 @@ func TestRenderCodigoSinEspaciado(t *testing.T) {
 		if !strings.Contains(m, `w:before="0"`) || !strings.Contains(m, `w:after="0"`) {
 			t.Fatalf("el párrafo de código no tiene espaciado 0: %s", m)
 		}
+	}
+}
+
+func TestMergeNumbering(t *testing.T) {
+	casos := map[string]string{
+		"raiz autocerrada": `<?xml version="1.0"?><w:numbering xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"/>`,
+		"con listas":       `<w:numbering xmlns:w="x"><w:abstractNum w:abstractNumId="0"/><w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num></w:numbering>`,
+		"sin num":          `<w:numbering xmlns:w="x"><w:abstractNum w:abstractNumId="0"/></w:numbering>`,
+	}
+	for name, in := range casos {
+		out, err := mergeNumbering(in, []int{1})
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		d := xml.NewDecoder(strings.NewReader(out))
+		for {
+			if _, err := d.Token(); err == io.EOF {
+				break
+			} else if err != nil {
+				t.Fatalf("%s: XML inválido: %v\n%s", name, err, out)
+			}
+		}
+		// los abstractNum deben ir antes que cualquier num
+		if strings.LastIndex(out, "<w:abstractNum ") > strings.Index(out, "<w:num ") {
+			t.Errorf("%s: abstractNum después de num", name)
+		}
+	}
+	if _, err := mergeNumbering("<basura/>", nil); err == nil {
+		t.Error("debería fallar con XML sin numbering")
+	}
+}
+
+func TestFuentePorDefecto(t *testing.T) {
+	p := build(t, "# Titulo\n\ntexto", ".")
+	if !strings.Contains(p["word/styles.xml"], `w:ascii="Arial"`) {
+		t.Error("styles.xml no usa Arial por defecto")
+	}
+	if strings.Contains(p["word/styles.xml"], "Calibri") {
+		t.Error("quedó Calibri (¿títulos?) en styles.xml")
 	}
 }

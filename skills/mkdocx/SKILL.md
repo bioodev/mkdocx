@@ -28,8 +28,19 @@ Las imágenes relativas se resuelven respecto al `.md` (o al cwd si la entrada e
 ### Markdown soportado
 Títulos `#`–`######`, párrafos, `**negrita**`, `*cursiva*`, `` `código` ``, enlaces y autoenlaces `<https://…>`, escapes (`\*`) y entidades (`&amp;`), listas con viñetas y numeradas (anidadas, numeración real de Word, respetan el número inicial `3.`), bloques de código (con sangría conservada), citas `>`, tablas GFM (la primera fila va en negrita), bloques dentro de ítems de lista y de citas, imágenes PNG/JPEG locales (se escalan al área de página) y saltos de página con `<!-- pagebreak -->`.
 
+Fuente: Arial para texto y títulos, Consolas para código; con `--base` manda la fuente de la plantilla.
+
 ### No soportado (se avisa o se ignora)
 Front matter YAML (solo si el `---` inicial va seguido de una línea no vacía), HTML embebido, tachado, `---` (regla horizontal) e imágenes dentro de texto en línea se avisan en stderr y se ignoran. Las imágenes remotas (`http(s)://`) se convierten en un enlace con aviso. Notas al pie (`[^1]`) y fórmulas **no** se interpretan: salen como texto literal, sin aviso.
+
+## Plantilla base (cabecera con logo, pie, estilos)
+`--base` añade el contenido Markdown a un `.docx` existente conservando su cabecera, pie, estilos y márgenes. **El cuerpo de la base debe estar vacío**: si tiene texto de ejemplo, el contenido se añade después.
+```bash
+mkdocx base -o empresa.docx --logo logo.png --footer "Mi Empresa" --title-color "#0380F9"
+# crea la base: logo arriba, "Empresa · Página X de Y" abajo, títulos del color indicado (opcional)
+mkdocx build informe.md --base empresa.docx -o informe.docx
+```
+Si ya existe una plantilla corporativa en el equipo del usuario, úsala con `--base` en lugar de crear otra. El logo es PNG/JPEG y se escala a ~2" de ancho.
 
 ## Plantilla + datos
 La plantilla es un `.docx` con marcadores `{{clave}}` o `{{cliente.nombre}}` (también en tablas, encabezados y pies).
