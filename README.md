@@ -1,6 +1,10 @@
 # mkdocx
 
-CLI en Go, liviano y sin dependencias de runtime, que genera `.docx`:
+CLI en Go, liviano y sin dependencias de runtime, que genera `.docx` desde Markdown y rellena plantillas.
+No necesita Word ni LibreOffice.
+
+<img src="docs/img/ejemplo.png" width="520" alt="Documento Word generado desde Markdown, visto en LibreOffice">
+
 
 ```
 mkdocx build entrada.md -o salida.docx [--title T] [--author A]
@@ -47,7 +51,21 @@ Los documentos nuevos usan **Arial** (títulos y texto) y Consolas para código.
 - Imágenes: solo PNG y JPEG locales; las remotas se convierten en enlace.
 - `--base`: el cuerpo de la plantilla debe estar vacío (el contenido se añade al final).
 
+## Errores conocidos
+Comprobados en diciembre de 2026:
+
+- **`fill` puede dejar un marcador sin reemplazar y no avisar**, ni con `--strict`: pasa cuando Word
+  parte `{{clave}}` en trozos con formato distinto. Revisa el documento de salida.
+- **`-o` igual a la entrada sobrescribe el archivo de origen** sin preguntar.
+- Una imagen local que no existe, o en formato no admitido, detiene todo el documento.
+- Un `.md` con BOM UTF-8 deja el primer título como texto.
+- Las listas de tareas salen como `[ ]` y `[x]`.
+- `build --help` responde con error en vez de la ayuda.
+- Los mensajes ante una salida que es un directorio o una plantilla inválida son poco claros.
+
 ## Códigos de salida
 `0` ok · `1` uso o entrada inválida · `2` fallo interno.
 
-Spec y plan: `docs/superpowers/`. Errores conocidos y plan de mejoras: [`docs/pruebas-y-mejoras.md`](docs/pruebas-y-mejoras.md).
+## Autoría y licencia
+Enrique Fernández Mora ([@bioodev](https://github.com/bioodev)). Licencia [MIT](LICENSE).
+Usa [docxgo](https://github.com/mmonterroca/docxgo) y [goldmark](https://github.com/yuin/goldmark), ambos MIT.
