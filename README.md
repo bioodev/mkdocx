@@ -19,6 +19,11 @@ mkdocx build entrada.md --base base.docx -o salida.docx       # usa la base (cab
 
 [![skills.sh](https://skills.sh/b/bioodev/mkdocx)](https://skills.sh/bioodev/mkdocx)
 
+## Cómo funciona
+![Arquitectura de mkdocx: build convierte Markdown y fill rellena plantillas](docs/img/arquitectura.png)
+
+Diagrama generado con Trama desde [`docs/arquitectura.trama`](docs/arquitectura.trama).
+
 ## Instalar
 ```bash
 npx skills add bioodev/mkdocx                     # skill para tu agente (Claude Code, Cursor, Codex…)

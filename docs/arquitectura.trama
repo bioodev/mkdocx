@@ -1,0 +1,55 @@
+trama 1
+id: mkdocx
+tipo: arquitectura
+titulo: mkdocx
+subtitulo: Documentos Word desde Markdown y plantillas, sin Word ni LibreOffice
+fuente: Código de mkdocx (cmd/ e internal/)
+icono: text-box-outline
+autor: bioodev
+fecha: dic 2026
+
+insignia: hecho en Go | go
+insignia: licencia MIT | license
+
+zona entradas : ENTRADAS
+  icono: text-box-outline
+  color: 1
+zona binario : BINARIO mkdocx
+  icono: package-variant-closed
+  color: 2
+zona salida : SALIDA
+  icono: book-open-variant
+  color: 3
+
+nodo markdown [entradas] Markdown
+  detalle: entrada.md
+  icono: text-box-outline
+nodo plantilla [entradas] Plantilla
+  detalle: plantilla.docx + datos.json
+  icono: application-brackets-outline
+nodo build [binario] build
+  detalle: internal/md → internal/render
+  icono: go
+nodo fill [binario] fill
+  detalle: internal/fill · reemplaza {{clave}}
+  icono: go
+nodo docx [salida] Documento
+  detalle: salida.docx
+  icono: book-open-variant
+
+markdown -> build : 1
+  ruta: 1
+plantilla -> fill : 2
+  ruta: 2
+build -> docx
+  ruta: 1
+fill -> docx
+  ruta: 2
+
+leyenda: 1 | mkdocx build
+leyenda: 2 | mkdocx fill
+cifra: ~5 MB | binario | package-variant-closed
+cifra: 3 | subcomandos | console
+limite: fill puede dejar marcadores sin avisar | alert-circle-outline
+limite: -o igual a la entrada la sobrescribe | alert-circle-outline
+limite: Solo imágenes PNG y JPEG locales | alert-circle-outline
