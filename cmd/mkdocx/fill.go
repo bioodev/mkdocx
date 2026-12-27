@@ -28,6 +28,9 @@ func cmdFill(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 	if _, err := os.Stat(tpl); err != nil {
 		return userErr("no se puede leer %s: %v", tpl, err)
 	}
+	if err := rechazarSobrescritura(*out, tpl, *dataPath); err != nil {
+		return err
+	}
 	raw, err := readInput(*dataPath, stdin)
 	if err != nil {
 		return err

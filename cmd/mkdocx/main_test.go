@@ -307,3 +307,63 @@ func TestBaseColorTitulos(t *testing.T) {
 		t.Errorf("color inválido: code=%d %q", code, se)
 	}
 }
+
+// TestSalidaNoSobrescribeEntrada comprueba que -o no pueda apuntar a un archivo
+// de entrada: sale con código 1, lo nombra y lo deja byte a byte intacto.
+func TestSalidaNoSobrescribeEntrada(t *testing.T) {
+	tmp := t.TempDir()
+	en := func(name string) string { return filepath.Join(tmp, name) }
+	md := en("in.md")
+	tpl := en("t.docx")
+	datos := en("d.json")
+	logo := en("l.png")
+	enlace := en("enlace.docx")
+	png, err := os.ReadFile(filepath.Join("..", "..", "testdata", "azul.png"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for p, b := range map[string][]byte{md: []byte("Hola {{n}}"), datos: []byte(`{"n":"Ana"}`), logo: png} {
+		if err := os.WriteFile(p, b, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if code, _, se := exec(t, "", "base", "-o", tpl); code != 0 {
+		t.Fatalf("base: code=%d %s", code, se)
+	}
+	if err := os.Symlink(md, enlace); err != nil {
+		t.Skipf("sin enlaces simbólicos: %v", err)
+	}
+
+	casos := []struct {
+		name    string
+		entrada string
+		args    []string
+	}{
+		{"build sobre el md", md, []string{"build", md, "-o", md}},
+		{"build sobre la base", tpl, []string{"build", md, "--base", tpl, "-o", tpl}},
+		{"fill sobre la plantilla", tpl, []string{"fill", tpl, "--data", datos, "-o", tpl}},
+		{"fill sobre los datos", datos, []string{"fill", tpl, "--data", datos, "-o", datos}},
+		{"base sobre el logo", logo, []string{"base", "--logo", logo, "-o", logo}},
+		{"build sobre un enlace al md", md, []string{"build", md, "-o", enlace}},
+	}
+	for _, c := range casos {
+		t.Run(c.name, func(t *testing.T) {
+			antes, err := os.ReadFile(c.entrada)
+			if err != nil {
+				t.Fatal(err)
+			}
+			code, _, se := exec(t, "", c.args...)
+			if code != 1 || !strings.Contains(se, c.entrada) {
+				t.Errorf("code=%d stderr=%q, esperaba exit 1 nombrando %s", code, se, c.entrada)
+			}
+			despues, err := os.ReadFile(c.entrada)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !bytes.Equal(antes, despues) {
+				t.Errorf("%s fue modificado", c.entrada)
+				os.WriteFile(c.entrada, antes, 0o644)
+			}
+		})
+	}
+}

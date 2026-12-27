@@ -24,6 +24,9 @@ func cmdBuild(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 	if in == "" || *out == "" {
 		return userErr("uso: mkdocx build <entrada.md|-> -o <salida.docx|->")
 	}
+	if err := rechazarSobrescritura(*out, in, *base); err != nil {
+		return err
+	}
 	if *base != "" {
 		if _, err := os.Stat(*base); err != nil {
 			return userErr("no se puede leer la plantilla base %s: %v", *base, err)

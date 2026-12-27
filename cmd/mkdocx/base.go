@@ -21,6 +21,9 @@ func cmdBase(args []string, stdout io.Writer) error {
 	if extra != "" || *out == "" || *out == "-" {
 		return userErr("uso: mkdocx base -o <plantilla.docx> [--logo logo.png] [--footer \"Empresa\"]")
 	}
+	if err := rechazarSobrescritura(*out, *logo); err != nil {
+		return err
+	}
 	data, err := render.NewBase(render.BaseOptions{Logo: *logo, Footer: *footer, TitleColor: *titleColor})
 	if err != nil {
 		return asUserIfInput(err)

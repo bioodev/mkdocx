@@ -91,6 +91,29 @@ func report(err error, stderr io.Writer) int {
 	return 2
 }
 
+// rechazarSobrescritura impide que out sea alguno de los archivos de entrada.
+// Compara el archivo y no la ruta, así que cubre rutas relativas y enlaces
+// simbólicos o duros. Ignora stdin/stdout, las entradas vacías y una salida que
+// aún no existe.
+func rechazarSobrescritura(out string, entradas ...string) error {
+	if out == "-" {
+		return nil
+	}
+	salida, err := os.Stat(out)
+	if err != nil {
+		return nil
+	}
+	for _, in := range entradas {
+		if in == "" || in == "-" {
+			continue
+		}
+		if st, err := os.Stat(in); err == nil && os.SameFile(salida, st) {
+			return userErr("-o no puede sobrescribir un archivo de entrada: %s", in)
+		}
+	}
+	return nil
+}
+
 // writeOutput escribe data en out ("-" = stdout) de forma atómica para archivos.
 func writeOutput(out string, data []byte, stdout io.Writer) error {
 	if out == "-" {
