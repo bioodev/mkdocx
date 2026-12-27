@@ -59,9 +59,8 @@ Los documentos nuevos usan **Arial** (títulos y texto) y Consolas para código.
 ## Errores conocidos
 Comprobados en diciembre de 2026:
 
-- **`fill` puede dejar un marcador sin reemplazar y no avisar**, ni con `--strict`: pasa cuando Word
-  parte `{{clave}}` en trozos con formato distinto. Revisa el documento de salida.
-- **`-o` igual a la entrada sobrescribe el archivo de origen** sin preguntar.
+- **`fill` no reemplaza ni avisa** (tampoco con `--strict`) los marcadores dentro de cuadros de texto,
+  controles de contenido, tablas anidadas o texto insertado con control de cambios.
 - Una imagen local que no existe, o en formato no admitido, detiene todo el documento.
 - Un `.md` con BOM UTF-8 deja el primer título como texto.
 - Las listas de tareas salen como `[ ]` y `[x]`.

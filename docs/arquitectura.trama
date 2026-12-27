@@ -50,6 +50,5 @@ leyenda: 1 | mkdocx build
 leyenda: 2 | mkdocx fill
 cifra: ~5 MB | binario | package-variant-closed
 cifra: 3 | subcomandos | console
-limite: fill puede dejar marcadores sin avisar | alert-circle-outline
-limite: -o igual a la entrada la sobrescribe | alert-circle-outline
+limite: Plantillas sin bucles ni arrays | alert-circle-outline
 limite: Solo imágenes PNG y JPEG locales | alert-circle-outline
