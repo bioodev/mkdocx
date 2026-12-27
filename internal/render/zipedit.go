@@ -1,52 +1,20 @@
 package render
 
 import (
-	"archive/zip"
 	"bytes"
 	"fmt"
-	"io"
 	"regexp"
 	"strings"
-)
 
-// editZip reescribe cada parte de un zip con fn (que devuelve el contenido nuevo).
-func editZip(src []byte, fn func(name string, data []byte) []byte) ([]byte, error) {
-	zr, err := zip.NewReader(bytes.NewReader(src), int64(len(src)))
-	if err != nil {
-		return nil, err
-	}
-	var out bytes.Buffer
-	zw := zip.NewWriter(&out)
-	for _, f := range zr.File {
-		rc, err := f.Open()
-		if err != nil {
-			return nil, err
-		}
-		data, err := io.ReadAll(rc)
-		rc.Close()
-		if err != nil {
-			return nil, err
-		}
-		w, err := zw.Create(f.Name)
-		if err != nil {
-			return nil, err
-		}
-		if _, err := w.Write(fn(f.Name, data)); err != nil {
-			return nil, err
-		}
-	}
-	if err := zw.Close(); err != nil {
-		return nil, err
-	}
-	return out.Bytes(), nil
-}
+	"github.com/bioodev/mkdocx/internal/ooxml"
+)
 
 var calibriFonts = regexp.MustCompile(`w:(ascii|hAnsi|cs|eastAsia)="Calibri( Light)?"`)
 
 // useDefaultFont sustituye la fuente que docxgo fija en los estilos de título
 // (Calibri Light) por DefaultFont, para que todo el documento sea coherente.
 func useDefaultFont(src []byte) ([]byte, error) {
-	return editZip(src, func(name string, data []byte) []byte {
+	return ooxml.EditZip(src, func(name string, data []byte) []byte {
 		if name == "word/styles.xml" {
 			return calibriFonts.ReplaceAll(data, []byte(`w:$1="`+DefaultFont+`"`))
 		}
@@ -72,7 +40,7 @@ func NormalizeColor(s string) (string, error) {
 // En w:rPr el color va después de w:b y antes de w:sz.
 func colorHeadings(src []byte, rrggbb string) ([]byte, error) {
 	color := []byte(`<w:color w:val="` + rrggbb + `"/><w:sz `)
-	return editZip(src, func(name string, data []byte) []byte {
+	return ooxml.EditZip(src, func(name string, data []byte) []byte {
 		if name != "word/styles.xml" {
 			return data
 		}

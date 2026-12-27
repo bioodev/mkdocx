@@ -44,13 +44,18 @@ func TestFlattenErrores(t *testing.T) {
 }
 
 // plantilla construye un .docx mínimo cuyo placeholder está partido en tres runs,
-// como hace Word al editar.
-func plantilla(t *testing.T, body string) string {
+// como hace Word al editar. Las partes extra se añaden o reemplazan a las básicas.
+func plantilla(t *testing.T, body string, extra ...map[string]string) string {
 	t.Helper()
 	files := map[string]string{
 		"[Content_Types].xml": `<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>`,
 		"_rels/.rels":         `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`,
 		"word/document.xml":   `<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>` + body + `</w:body></w:document>`,
+	}
+	for _, m := range extra {
+		for name, c := range m {
+			files[name] = c
+		}
 	}
 	path := filepath.Join(t.TempDir(), "t.docx")
 	var buf bytes.Buffer
@@ -65,18 +70,22 @@ func plantilla(t *testing.T, body string) string {
 }
 
 func docXML(t *testing.T, b []byte) string {
+	return parteXML(t, b, "word/document.xml")
+}
+
+func parteXML(t *testing.T, b []byte, nombre string) string {
 	zr, err := zip.NewReader(bytes.NewReader(b), int64(len(b)))
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, f := range zr.File {
-		if f.Name == "word/document.xml" {
+		if f.Name == nombre {
 			rc, _ := f.Open()
 			d, _ := io.ReadAll(rc)
 			return string(d)
 		}
 	}
-	t.Fatal("sin document.xml")
+	t.Fatalf("sin %s", nombre)
 	return ""
 }
 
@@ -188,5 +197,62 @@ func TestFillSaltoDeLinea(t *testing.T) {
 	got := textoDeDoc(t, doc)
 	if !strings.Contains(got, "l1") || !strings.Contains(got, "l2") {
 		t.Errorf("texto perdido: %q", got)
+	}
+}
+
+// totalPartido es un {{total}} que Word dejó en dos trozos: el primero en negrita.
+const totalPartido = `<w:p><w:r><w:rPr><w:b/></w:rPr><w:t>{{to</w:t></w:r><w:r><w:t xml:space="preserve">tal}} fin</w:t></w:r></w:p>`
+
+func TestFillMarcadorEntreFormatos(t *testing.T) {
+	var out bytes.Buffer
+	if _, err := Fill(plantilla(t, totalPartido), map[string]any{"total": "10"}, false, &out); err != nil {
+		t.Fatal(err)
+	}
+	doc := docXML(t, out.Bytes())
+	validarXML(t, "word/document.xml", doc)
+	if got := textoDeDoc(t, doc); got != "10 fin" {
+		t.Fatalf("texto = %q\nxml=%s", got, doc)
+	}
+	for _, run := range strings.Split(doc, "</w:r>") {
+		if strings.Contains(run, ">10<") && !strings.Contains(run, "<w:b/>") && !strings.Contains(run, "<w:b ") {
+			t.Errorf("el valor perdió la negrita: %s", run)
+		}
+	}
+}
+
+func TestFillMarcadorEntreFormatosSinDato(t *testing.T) {
+	p := plantilla(t, totalPartido)
+	_, err := Fill(p, map[string]any{}, true, io.Discard)
+	if err == nil || !strings.Contains(err.Error(), "total") {
+		t.Errorf("strict: esperaba error nombrando total, got %v", err)
+	}
+	w, err := Fill(p, map[string]any{}, false, io.Discard)
+	if err != nil || len(w) != 1 || !strings.Contains(w[0], "total") {
+		t.Errorf("no estricto: avisos=%v err=%v", w, err)
+	}
+}
+
+func TestFillMarcadorEnCeldaYCabecera(t *testing.T) {
+	partido := func(clave string) string {
+		return `<w:p><w:r><w:rPr><w:b/></w:rPr><w:t>{{` + clave[:1] + `</w:t></w:r><w:r><w:t>` + clave[1:] + `}}</w:t></w:r></w:p>`
+	}
+	const ns = `xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"`
+	body := `<w:tbl><w:tr><w:tc>` + partido("celda") + `</w:tc></w:tr></w:tbl><w:sectPr><w:headerReference w:type="default" r:id="rId2"/></w:sectPr>`
+	p := plantilla(t, "", map[string]string{
+		"[Content_Types].xml":          `<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/></Types>`,
+		"word/_rels/document.xml.rels": `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/></Relationships>`,
+		"word/document.xml":            `<?xml version="1.0" encoding="UTF-8"?><w:document ` + ns + `><w:body>` + body + `</w:body></w:document>`,
+		"word/header1.xml":             `<?xml version="1.0" encoding="UTF-8"?><w:hdr ` + ns + `>` + partido("empresa") + `</w:hdr>`,
+	})
+	var out bytes.Buffer
+	if _, err := Fill(p, map[string]any{"celda": "C1", "empresa": "ACME"}, true, &out); err != nil {
+		t.Fatal(err)
+	}
+	for parte, want := range map[string]string{"word/document.xml": "C1", "word/header1.xml": "ACME"} {
+		x := parteXML(t, out.Bytes(), parte)
+		validarXML(t, parte, x)
+		if got := textoDeDoc(t, x); !strings.Contains(got, want) || strings.Contains(got, "{{") {
+			t.Errorf("%s: texto = %q\nxml=%s", parte, got, x)
+		}
 	}
 }

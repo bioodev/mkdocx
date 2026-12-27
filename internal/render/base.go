@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/bioodev/mkdocx/internal/ooxml"
 	docx "github.com/mmonterroca/docxgo/v2"
 	"github.com/mmonterroca/docxgo/v2/domain"
 )
@@ -122,7 +123,7 @@ var fieldRun = regexp.MustCompile(`<w:r>(\s*)<w:(fldChar|instrText)`)
 // styleFieldRuns da formato (9 pt, gris) a las ejecuciones de control de los campos
 // del pie: docxgo no se lo pone y Word/LibreOffice lo toman de ahí.
 func styleFieldRuns(src []byte) ([]byte, error) {
-	return editZip(src, func(name string, data []byte) []byte {
+	return ooxml.EditZip(src, func(name string, data []byte) []byte {
 		if strings.HasPrefix(name, "word/footer") && strings.HasSuffix(name, ".xml") {
 			return fieldRun.ReplaceAll(data, []byte(`<w:r><w:rPr><w:color w:val="808080"/><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr>$1<w:$2`))
 		}

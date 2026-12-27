@@ -6,9 +6,11 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"os"
 	"strings"
 
 	docx "github.com/mmonterroca/docxgo/v2"
+	"github.com/mmonterroca/docxgo/v2/domain"
 	"github.com/mmonterroca/docxgo/v2/pkg/template"
 )
 
@@ -93,6 +95,19 @@ func clasificarErrorMerge(err error) error {
 	return fmt.Errorf("combinar plantilla: %w", err)
 }
 
+// abrirPlantilla abre el docx tras reunir los marcadores partidos en su XML,
+// porque docxgo solo une trozos de igual formato.
+func abrirPlantilla(path string) (domain.Document, error) {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	if raw, err = normalizar(raw); err != nil {
+		return nil, err
+	}
+	return docx.OpenDocumentFromBytes(raw)
+}
+
 // Fill abre la plantilla, aplica los datos y escribe el docx en w.
 // Con strict, un placeholder sin dato es error.
 // Devuelve avisos por marcadores sin dato (solo en modo no estricto).
@@ -105,7 +120,7 @@ func Fill(templatePath string, data map[string]any, strict bool, w io.Writer) ([
 	if err != nil {
 		return nil, err
 	}
-	doc, err := docx.OpenDocument(templatePath)
+	doc, err := abrirPlantilla(templatePath)
 	if err != nil {
 		return nil, inputErr("abrir plantilla %s: %v", templatePath, err)
 	}
