@@ -52,3 +52,4 @@ cifra: ~5 MB | binario | package-variant-closed
 cifra: 3 | subcomandos | console
 limite: Plantillas sin bucles ni arrays | alert-circle-outline
 limite: Solo imágenes PNG y JPEG locales | alert-circle-outline
+limite: fill no ve cuadros de texto | alert-circle-outline

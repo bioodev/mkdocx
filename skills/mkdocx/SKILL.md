@@ -51,6 +51,7 @@ mkdocx fill plantilla.docx --data datos.json -o salida.docx [--strict]
 - JSON anidado se aplana a `a.b`; números y booleanos se convierten a texto; `null` = vacío.
 - Los arrays no se soportan (usa claves planas: `item1`, `item2`).
 - Los marcadores van **sin espacios**: `{{total}}` sí, `{{ total }}` no se reemplaza (queda literal, sin aviso).
+- No se reemplazan ni avisan, tampoco con `--strict`, los marcadores dentro de cuadros de texto, controles de contenido, tablas anidadas o texto con control de cambios.
 - Sin `--strict`, un marcador sin dato queda intacto y se avisa en stderr (`aviso: marcador sin dato ...`).
 - `--strict` falla con exit 1 si falta un dato; el mensaje nombra la clave (p. ej. `template: missing keys: total`) y no se crea el archivo.
 - Tip: para crear una plantilla rápida, escribe un `.md` con `{{campos}}` y conviértelo con `build`.
