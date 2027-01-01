@@ -14,7 +14,7 @@ mkdocx build entrada.md --base base.docx -o salida.docx       # usa la base (cab
 ```
 
 - Binario estático de ~5 MB (`make size` falla si supera 10 MB).
-- Dependencias: [docxgo](https://github.com/mmonterroca/docxgo) v2.14.0 y goldmark.
+- Dependencias: [docxgo](https://github.com/mmonterroca/docxgo) v2.20.1 y goldmark v1.8.8.
 - Skill para agentes: [`skills/mkdocx/SKILL.md`](skills/mkdocx/SKILL.md).
 
 [![skills.sh](https://skills.sh/b/bioodev/mkdocx)](https://skills.sh/bioodev/mkdocx)
@@ -22,7 +22,7 @@ mkdocx build entrada.md --base base.docx -o salida.docx       # usa la base (cab
 ## Cómo funciona
 ![Arquitectura de mkdocx: build convierte Markdown y fill rellena plantillas](docs/img/arquitectura.png)
 
-Diagrama generado con Trama desde [`docs/arquitectura.trama`](docs/arquitectura.trama).
+Diagrama generado con Trama desde [`docs/arquitectura.trama`](docs/arquitectura.trama). Más detalle en [docs/architecture.md](docs/architecture.md) y el índice de la documentación en [docs/](docs/README.md).
 
 ## Instalar
 ```bash
