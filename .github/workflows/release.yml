@@ -1,0 +1,51 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Test, build and publish
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Setup Go
+        uses: actions/setup-go@v7.1.0
+        with:
+          go-version: stable
+          check-latest: true
+
+      - name: Test
+        run: go vet ./... && go test -race -count=1 ./...
+
+      - name: govulncheck
+        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+
+      - name: Build 6 platforms and SHA256SUMS
+        run: make release VERSION="${GITHUB_REF_NAME}"
+
+      - name: Extract release notes from CHANGELOG.md
+        run: |
+          VERSION="${GITHUB_REF_NAME}"
+          awk -v v="${VERSION}" '
+            $0 ~ "^## \\[?" v "\\]?([ ]|$)" { found=1; next }
+            found && /^## / { exit }
+            found { print }
+          ' CHANGELOG.md > release-notes.md
+          if [ ! -s release-notes.md ]; then
+            echo "No CHANGELOG.md entry for ${VERSION}" > release-notes.md
+          fi
+          cat release-notes.md
+
+      - name: Create release and upload assets
+        uses: softprops/action-gh-release@v3.1.1
+        with:
+          body_path: release-notes.md
+          files: dist/*

@@ -13,7 +13,7 @@ Ejecuta el instalador incluido en este skill (Linux/macOS; descarga el binario d
 sh <directorio-de-este-skill>/scripts/install.sh
 mkdocx --version          # si ~/.local/bin no está en PATH: ~/.local/bin/mkdocx
 ```
-- Versión concreta: `MKDOCX_VERSION=v0.2.0 sh …/install.sh`; otro destino: `MKDOCX_BIN_DIR=/ruta`.
+- Versión concreta: `MKDOCX_VERSION=v0.2.1 sh …/install.sh`; otro destino: `MKDOCX_BIN_DIR=/ruta`.
 - Windows: descarga `mkdocx-windows-amd64.exe` (o `-arm64`) desde https://github.com/bioodev/mkdocx/releases/latest y renómbralo a `mkdocx.exe`.
 - Con Go instalado: `go install github.com/bioodev/mkdocx/cmd/mkdocx@latest`.
 

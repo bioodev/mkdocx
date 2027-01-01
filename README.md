@@ -35,17 +35,15 @@ go install github.com/bioodev/mkdocx/cmd/mkdocx@latest   # alternativa con Go
 ```bash
 make test      # vet + tests
 make build     # bin/mkdocx
+make vuln      # govulncheck (módulos y biblioteca estándar)
 make release   # dist/ para linux/mac/windows (amd64+arm64) + SHA256SUMS
 ```
 
 ## Publicar un release
-Desde `main` limpio y al día:
-```bash
-DRY_RUN=1 make publish VERSION=v0.2.0             # ensayo: tests + binarios, sin push ni API
-MANUAL=1 make publish VERSION=v0.2.0              # sin token: tag por SSH; luego subes dist/ en la web (el script indica cómo)
-GITHUB_TOKEN=… make publish VERSION=v0.2.0        # todo automático vía API (token fine-grained, Contents: write)
-```
-SSH solo sirve para Git (commits y tags); los releases y sus binarios son de la plataforma GitHub y solo se crean desde la web o la API (con token). Si falla a medias, vuelve a ejecutarlo: reutiliza el tag y el release y sube solo lo que falta.
+Se publica con un tag: `git tag -a vX.Y.Z -m "…" && git push origin vX.Y.Z`. El workflow
+`.github/workflows/release.yml` corre las pruebas y `govulncheck`, compila las 6 plataformas con el
+Go estable más reciente, genera `SHA256SUMS` y usa la entrada de [CHANGELOG.md](CHANGELOG.md) como
+notas. La CI (`ci.yml`) revisa cada push y una vez por semana.
 
 ## Fuente
 Los documentos nuevos usan **Arial** (títulos y texto) y Consolas para código. Con `--base` se respeta la fuente de la plantilla. Para cambiar el default, edita `DefaultFont` en `internal/render/render.go`.
