@@ -1,0 +1,17 @@
+{
+  "label": "mkdocx",
+  "paper": "#FAF8F7",
+  "ink": "#101214",
+  "accent": "#C0470C",
+  "grey": "#5A5553",
+  "line": "#8F8783",
+  "routes": ["#C0470C", "#101214", "#5E0D0C"],
+  "zones": ["#101214", "#C0470C", "#5E0D0C"],
+  "fonts": {
+    "title": "tema/jetbrains-mono-latin-wght-normal.woff2",
+    "body": "tema/jetbrains-mono-latin-wght-normal.woff2",
+    "mono": "tema/jetbrains-mono-latin-wght-normal.woff2"
+  },
+  "logo": "assets/logo.svg",
+  "mark": "assets/logo-mark.svg"
+}

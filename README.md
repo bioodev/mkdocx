@@ -1,7 +1,14 @@
-# mkdocx
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-dark.svg">
+    <img src="docs/assets/logo.svg" width="342" alt="mkdocx">
+  </picture>
+</h1>
+
+**De .md a .docx, con tus plantillas y sin Word.**
 
 CLI en Go, liviano y sin dependencias de runtime, que genera `.docx` desde Markdown y rellena plantillas.
-No necesita Word ni LibreOffice.
+No necesita Word ni LibreOffice. Pensado para que tu agente de código entregue en Word.
 
 <img src="docs/img/ejemplo.png" width="520" alt="Documento Word generado desde Markdown, visto en LibreOffice">
 

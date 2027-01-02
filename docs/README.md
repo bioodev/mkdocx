@@ -1,6 +1,7 @@
 # Documentación
 
 - [context.md](context.md): propósito, audiencia, alcance y glosario.
+- [design.md](design.md): identidad (eslogan, colores y tipografía).
 - [architecture.md](architecture.md): paquetes, flujo de cada subcomando, dependencias, CI y releases.
 - [arquitectura.trama](arquitectura.trama): fuente del diagrama, generado con
   [Trama](https://github.com/bioodev/trama); render en [img/arquitectura.png](img/arquitectura.png).
