@@ -24,6 +24,9 @@ type BaseOptions struct {
 
 	// TitleColor es el color de los títulos (#RRGGBB); vacío = el del estilo por defecto.
 	TitleColor string
+
+	// Typography son las fuentes y tamaños de la plantilla.
+	Typography Typography
 }
 
 // NewBase genera un .docx vacío con cabecera y pie, para usarlo con build --base.
@@ -34,6 +37,10 @@ func NewBase(o BaseOptions) ([]byte, error) {
 		if color, err = NormalizeColor(o.TitleColor); err != nil {
 			return nil, err
 		}
+	}
+	typography, err := o.Typography.resolve()
+	if err != nil {
+		return nil, err
 	}
 	doc, err := newDocument()
 	if err != nil {
@@ -112,7 +119,10 @@ func NewBase(o BaseOptions) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	if b, err = useDefaultFont(b); err != nil || color == "" {
+	if b, err = useDefaultFont(b); err != nil {
+		return nil, err
+	}
+	if b, err = applyTypography(b, typography); err != nil || color == "" {
 		return b, err
 	}
 	return colorHeadings(b, color)

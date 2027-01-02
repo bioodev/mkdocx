@@ -61,7 +61,7 @@ func TestRenderCompleto(t *testing.T) {
 	src := "# Hola\n\nTexto **negrita** y *cursiva* y [enlace](http://x.com).\n\n- a\n  - b\n    - c\n\n1. uno\n2. dos\n\n| A | B |\n|---|---|\n| 1 |\n\n```\ncodigo\n```\n\n> cita\n\n<!-- pagebreak -->\n\nfin"
 	p := build(t, src, ".")
 	doc := p["word/document.xml"]
-	for _, want := range []string{"Heading1", "<w:b", "<w:i", "<w:tbl>", "Consolas", "negrita", "w:numPr", `w:br w:type="page"`, "hyperlink"} {
+	for _, want := range []string{"Heading1", "<w:b", "<w:i", "<w:tbl>", defaultCodeFont, "negrita", "w:numPr", `w:br w:type="page"`, "hyperlink"} {
 		if !strings.Contains(doc, want) {
 			t.Errorf("document.xml no contiene %q", want)
 		}
@@ -266,7 +266,7 @@ func TestRenderCodigoSinEspaciado(t *testing.T) {
 	}
 	var lines []string
 	for _, m := range regexp.MustCompile(`(?s)<w:p(?:>| ).*?</w:p>`).FindAllString(doc, -1) {
-		if strings.Contains(m, "Consolas") {
+		if strings.Contains(m, defaultCodeFont) {
 			lines = append(lines, m)
 		}
 	}

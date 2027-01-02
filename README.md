@@ -60,8 +60,26 @@ Se publica con un tag: `git tag -a vX.Y.Z -m "…" && git push origin vX.Y.Z`. E
 Go estable más reciente, genera `SHA256SUMS` y usa la entrada de [CHANGELOG.md](CHANGELOG.md) como
 notas. La CI (`ci.yml`) revisa cada push y una vez por semana.
 
-## Fuente
-Los documentos nuevos usan **Arial** (títulos y texto) y Consolas para código. Con `--base` se respeta la fuente de la plantilla; si define los estilos `Code`, `Code Char` o `Hyperlink`, mandan sobre el formato de código y enlaces. Para cambiar el default, edita `DefaultFont` en `internal/render/render.go`.
+## Tipografía
+Sin plantilla: texto y títulos en **Arial**, código en **Courier New**; texto de 11 pt, títulos de 20,
+15 y 13 pt (del cuarto nivel en adelante, el tamaño del texto), en negrita.
+
+| Opción | Qué cambia | Por defecto |
+|---|---|---|
+| `--font` | fuente del texto | Arial |
+| `--title-font` | fuente de los títulos | la del texto |
+| `--code-font` | fuente del código (solo `build`) | Courier New |
+| `--size` | tamaño del texto, 6 a 72 pt; el código va 1,5 pt más chico | 11 |
+| `--title-size` | tamaño del título 1, 8 a 96 pt; los demás se ajustan | 20 |
+| `--title-bold=false` | títulos sin negrita | con negrita |
+
+```bash
+mkdocx build informe.md -o informe.docx --font "Georgia" --title-font "Verdana" --size 12
+mkdocx base -o empresa.docx --font "Georgia" --title-font "Verdana"   # lo mismo, en una plantilla
+```
+Las fuentes **no se incrustan**: quien abre el documento necesita tenerlas. Con `--base` mandan los
+estilos de la plantilla (las opciones se ignoran con aviso) y el código usa Consolas; si la plantilla
+define `Code`, `Code Char` o `Hyperlink`, esos estilos mandan sobre el código y los enlaces.
 
 ## Limitaciones
 - Plantillas: solo `{{clave}}` / `{{a.b}}` planas (sin bucles ni arrays).

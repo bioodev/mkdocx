@@ -28,7 +28,7 @@ Las imágenes relativas se resuelven respecto al `.md` (o al cwd si la entrada e
 ### Markdown soportado
 Títulos `#`–`######`, párrafos, `**negrita**`, `*cursiva*`, `~~tachado~~`, `` `código` ``, enlaces y autoenlaces `<https://…>`, escapes (`\*`) y entidades (`&amp;`), listas con viñetas y numeradas (anidadas, numeración real de Word, respetan el número inicial `3.`), bloques de código (con sangría conservada), citas `>`, alerts de GitHub (`> [!NOTE]`, `TIP`, `IMPORTANT`, `WARNING`, `CAUTION`, con la marca sola en su línea: recuadro con título y color), tablas GFM (la primera fila va en negrita), bloques dentro de ítems de lista y de citas, imágenes PNG/JPEG locales (se escalan al área de página) y saltos de página con `<!-- pagebreak -->`.
 
-Fuente: Arial para texto y títulos, Consolas para código; con `--base` manda la fuente de la plantilla.
+Tipografía sin `--base`: Arial 11 pt, código en Courier New, títulos de 20/15/13 pt en negrita. Se cambia con `--font`, `--title-font`, `--code-font`, `--size`, `--title-size` y `--title-bold=false` (también en `base`, salvo `--code-font`, y en `preparar.py`). Las fuentes no se incrustan. Con `--base` manda la plantilla y el código usa Consolas.
 Si la base define `Code`, `Code Char` o `Hyperlink`, esos estilos mandan en código y enlaces. Las
 Sin `--base`, las citas llevan barra lateral, el código va en un recuadro gris y las tablas llevan
 bordes suaves y encabezado sombreado. La alineación de columnas (`:--:`, `--:`) se respeta siempre. Las

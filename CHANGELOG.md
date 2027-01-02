@@ -9,6 +9,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
   figura, tareas, notas al pie, índice y saltos de página.
 - Texto tachado (`~~texto~~`).
 - Alerts de GitHub (`> [!NOTE]` y demás) como recuadros con título y color.
+- Opciones de tipografía: `--font`, `--title-font`, `--code-font`, `--size`, `--title-size` y
+  `--title-bold`.
 - Alineación de columnas de las tablas y encabezado repetido en cada página.
 - `title`, `author` y `date` del front matter quedan como propiedades del documento, y `lang` fija
   el idioma del corrector.
@@ -17,6 +19,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
   fijo de código y enlaces.
 
 ### Cambiado
+- Texto de 11 pt y títulos de 20, 15 y 13 pt; sin `--base`, el código usa Courier New.
 - Las tablas ocupan el ancho de la página.
 - Sin `--base`, las citas llevan barra lateral, el código va en un recuadro gris con letra de 9,5 pt
   y las tablas tienen bordes suaves, margen en las celdas y encabezado sombreado.

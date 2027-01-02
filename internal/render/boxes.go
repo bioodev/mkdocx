@@ -35,8 +35,6 @@ var (
 	frameColor = rgb(0xD0D7DE)
 )
 
-const codeSize = 19 // 9,5 pt, en medios puntos
-
 func rgb(v uint32) domain.Color {
 	return domain.Color{R: uint8(v >> 16), G: uint8(v >> 8), B: uint8(v)}
 }

@@ -23,6 +23,7 @@ de conversión con Pandoc y de revisar el resultado contra el código. El orden 
 ## Aspecto de la plantilla por defecto
 
 - [x] Aire entre bloques, margen interior en recuadros y código, listas parejas e idioma con `lang`.
+- [x] Tipografía: fuentes, tamaños y negrita elegibles, con jerarquía por defecto.
 - [x] Código enmarcado y tablas con aspecto propio y columnas alineadas.
 
 ## Fase 3: índice

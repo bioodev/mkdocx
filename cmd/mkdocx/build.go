@@ -18,6 +18,8 @@ func cmdBuild(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 	title := fs.String("title", "", "título del documento")
 	author := fs.String("author", "", "autor del documento")
 	base := fs.String("base", "", "plantilla .docx base (cabecera, pie, estilos)")
+	typography := typographyFlags(fs)
+	codeFont := fs.String("code-font", "", "fuente del código")
 	in, err := parse(fs, args)
 	if err != nil {
 		return err
@@ -49,8 +51,10 @@ func cmdBuild(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 		baseDir = filepath.Dir(in)
 	}
 	warn := func(w string) { fprintln(stderr, "aviso:", w) }
+	fonts := typography()
+	fonts.Code = *codeFont
 	data, err := render.Render(res.Blocks, baseDir, render.Options{
-		Title: cmp.Or(*title, res.Title), Author: cmp.Or(*author, res.Author), Date: res.Date, Lang: res.Lang, Base: *base, Warn: warn,
+		Title: cmp.Or(*title, res.Title), Author: cmp.Or(*author, res.Author), Date: res.Date, Lang: res.Lang, Base: *base, Warn: warn, Typography: fonts,
 	})
 	if err != nil {
 		return asUserIfInput(err)

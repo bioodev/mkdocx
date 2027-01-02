@@ -27,8 +27,9 @@ import (
 // Warn recibe los avisos de lo que no se pudo insertar; puede ser nil.
 type Options struct {
 	Title, Author, Base string
-	Date                string // creación, AAAA-MM-DD
-	Lang                string // idioma del texto; se ignora con Base
+	Date                string     // creación, AAAA-MM-DD
+	Lang                string     // idioma del texto; se ignora con Base
+	Typography          Typography // se ignora con Base
 	Warn                func(string)
 }
 
@@ -76,6 +77,8 @@ type renderer struct {
 	// template indica que hay plantilla base y sus estilos mandan.
 	template bool
 	box      *box // recuadro en curso
+	codeFont string
+	codeSize int // medios puntos; solo sin plantilla
 	// lastBoxed es el último párrafo emitido dentro de un recuadro.
 	lastBoxed domain.Paragraph
 	// last es el último párrafo emitido fuera de las tablas.
@@ -88,7 +91,17 @@ type renderer struct {
 // resuelven contra baseDir.
 func Render(blocks []md.Block, baseDir string, meta Options) ([]byte, error) {
 	r := &renderer{baseDir: baseDir, warn: meta.Warn, template: meta.Base != ""}
-	var err error
+	typography, err := meta.Typography.resolve()
+	if err != nil {
+		return nil, err
+	}
+	r.codeFont, r.codeSize = typography.Code, typography.codeSize()
+	if meta.Base != "" {
+		r.codeFont = templateCodeFont
+		if meta.Typography.custom() && r.warn != nil {
+			r.warn("opciones de fuente ignoradas: con --base mandan los estilos de la plantilla")
+		}
+	}
 	if meta.Base != "" {
 		r.doc, err = docx.OpenDocument(meta.Base)
 		if err != nil {
@@ -163,7 +176,10 @@ func Render(blocks []md.Block, baseDir string, meta Options) ([]byte, error) {
 	if out, err = useDefaultSpacing(out); err != nil {
 		return nil, err
 	}
-	return useDefaultFont(out)
+	if out, err = useDefaultFont(out); err != nil {
+		return nil, err
+	}
+	return applyTypography(out, typography)
 }
 
 func (r *renderer) block(b md.Block) error {
@@ -294,7 +310,7 @@ func (r *renderer) codeBlock(b md.CodeBlock) error {
 		}
 		if !r.template {
 			for _, run := range p.Runs() {
-				if err := run.SetSize(codeSize); err != nil {
+				if err := run.SetSize(r.codeSize); err != nil {
 					return err
 				}
 			}
@@ -374,7 +390,7 @@ func (r *renderer) inlines(p domain.Paragraph, ins []md.Inline) error {
 			}
 		}
 		if in.Code {
-			if err := run.SetFont(domain.Font{Name: "Consolas"}); err != nil {
+			if err := run.SetFont(domain.Font{Name: r.codeFont}); err != nil {
 				return err
 			}
 		}

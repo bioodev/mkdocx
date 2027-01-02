@@ -14,6 +14,7 @@ func cmdBase(args []string, stdout io.Writer) error {
 	logo := fs.String("logo", "", "logo PNG/JPEG para la cabecera")
 	footer := fs.String("footer", "", "texto del pie (p. ej. nombre de la empresa)")
 	titleColor := fs.String("title-color", "", "color de los títulos, #RRGGBB")
+	typography := typographyFlags(fs)
 	extra, err := parse(fs, args)
 	if err != nil {
 		return err
@@ -24,7 +25,7 @@ func cmdBase(args []string, stdout io.Writer) error {
 	if err := rechazarSobrescritura(*out, *logo); err != nil {
 		return err
 	}
-	data, err := render.NewBase(render.BaseOptions{Logo: *logo, Footer: *footer, TitleColor: *titleColor})
+	data, err := render.NewBase(render.BaseOptions{Logo: *logo, Footer: *footer, TitleColor: *titleColor, Typography: typography()})
 	if err != nil {
 		return asUserIfInput(err)
 	}

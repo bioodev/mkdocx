@@ -89,7 +89,7 @@ naranja.
 JetBrains Mono (licencia SIL OFL 1.1) en el logo y los diagramas. En el logo las letras van
 convertidas a trazos, sin depender de que la fuente esté instalada.
 
-Esta tipografía es de la marca. Los `.docx` que genera mkdocx siguen usando Arial y Consolas.
+Esta tipografía es de la marca. Los `.docx` que genera mkdocx usan por defecto Arial y Courier New (Consolas con `--base`).
 
 ## Layout
 

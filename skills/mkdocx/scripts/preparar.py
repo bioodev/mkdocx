@@ -20,6 +20,7 @@ import zipfile
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})\s*([\w-]*)")
 IMAGE = re.compile(r'!\[([^\]]*)\]\((<[^>]+>|[^)\s]+)(?:\s+"([^"]*)")?\)')
 CODE_SPAN = re.compile(r"(`+[^`]*`+)")
+FONT_OPTIONS = ("font", "title-font", "code-font", "size", "title-size")
 
 
 class Unavailable(Exception):
@@ -275,6 +276,9 @@ def main(argv=None):
     parser.add_argument("--base", help="plantilla .docx (ver «mkdocx base»)")
     parser.add_argument("--title")
     parser.add_argument("--author")
+    for name in FONT_OPTIONS:
+        parser.add_argument(f"--{name}", help="tipografía, como en «mkdocx build»")
+    parser.add_argument("--title-bold", choices=("true", "false"), help="títulos en negrita")
     parser.add_argument("--mermaid-var", action="append", default=[], metavar="nombre=valor",
                         help="color para mermaid-pele (bg, fg, accent, line, border, surface); repetible")
     parser.add_argument("--trama-dir", default=os.environ.get("TRAMA_DIR"), help="repo de Trama")
@@ -297,6 +301,11 @@ def main(argv=None):
             for flag, value in (("--base", args.base), ("--title", args.title), ("--author", args.author)):
                 if value:
                     command += [flag, value]
+            for name in FONT_OPTIONS:
+                if value := getattr(args, name.replace("-", "_")):
+                    command += [f"--{name}", value]
+            if args.title_bold:
+                command.append(f"--title-bold={args.title_bold}")
             done = subprocess.run(command, capture_output=True, text=True)
             if done.returncode:
                 raise ValueError(done.stderr.strip() or "mkdocx falló")

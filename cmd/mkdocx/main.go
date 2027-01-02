@@ -38,6 +38,10 @@ Uso:
   mkdocx fill  <plantilla.docx> --data <datos.json|-> -o <salida.docx|-> [--strict]
   mkdocx --version
 
+Tipografía (build sin --base, y base):
+  --font F  --title-font F  --size 11  --title-size 20  --title-bold=false
+  --code-font F (solo build)
+
 "-" significa stdin/stdout. Con -o archivo, stdout imprime solo la ruta generada.
 Códigos de salida: 0 ok, 1 uso o entrada inválida, 2 fallo al generar.
 `
