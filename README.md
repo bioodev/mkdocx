@@ -1,8 +1,5 @@
 <h1>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-dark.svg">
-    <img src="docs/assets/logo.svg" width="342" alt="mkdocx">
-  </picture>
+  <img src="docs/assets/logo-card.svg" alt="mkdocx" width="390">
 </h1>
 
 **De .md a .docx, con tus plantillas y sin Word.**

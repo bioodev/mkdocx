@@ -118,6 +118,7 @@ naranja (la salida), seguida del nombre `mkdocx`. Las letras van en trazos.
 |---|---|
 | [assets/logo.svg](assets/logo.svg) | Logo completo sobre fondo claro |
 | [assets/logo-dark.svg](assets/logo-dark.svg) | Logo completo sobre fondo oscuro |
+| [assets/logo-card.svg](assets/logo-card.svg) | Logo con fondo propio, para el README: GitHub puede mostrar un tema distinto al del sistema |
 | [assets/logo-mark.svg](assets/logo-mark.svg) | Solo la hoja, sin texto, para tamaños chicos, sobre fondo claro u oscuro |
 
 La esquina doblada usa el acento 2. La hoja toma el color del texto de cada versión y la `#` queda
