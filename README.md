@@ -10,7 +10,7 @@
 CLI en Go, liviano y sin dependencias de runtime, que genera `.docx` desde Markdown y rellena plantillas.
 No necesita Word ni LibreOffice. Pensado para que tu agente de código entregue en Word.
 
-<img src="docs/img/ejemplo.png" width="520" alt="Documento Word generado desde Markdown, visto en LibreOffice">
+<img src="docs/img/ejemplo.png" width="520" alt="Documento Word generado desde Markdown, visto en OnlyOffice">
 
 
 ```

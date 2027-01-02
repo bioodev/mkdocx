@@ -1,5 +1,6 @@
 ---
-title: se ignora
+title: Informe de ejemplo
+lang: es-CL
 ---
 # Informe de ejemplo
 
@@ -21,10 +22,15 @@ Otra lista numerada que reinicia:
 1. Uno
 2. Dos
 
+## Alerta
+
+> [!NOTE]
+> Un recuadro escrito como en GitHub.
+
 ## Tabla
 
 | Nombre | Valor | Nota |
-|--------|-------|------|
+|--------|------:|:----:|
 | Alfa   | 1     | ok   |
 | Beta   | 2     |
 

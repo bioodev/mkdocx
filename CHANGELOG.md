@@ -4,6 +4,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ## [Sin publicar]
 
+## [v0.3.0] - 2027-01-02
+
 ### Añadido
 - Skill: `scripts/preparar.py` genera el `.docx` desde Markdown con Mermaid, Trama, SVG, pies de
   figura, tareas, notas al pie, índice y saltos de página.

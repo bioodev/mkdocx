@@ -1,6 +1,6 @@
 # Arquitectura
 
-Estado actual (v0.2.1). Binario único en Go, sin servidor ni estado.
+Estado actual (v0.3.0). Binario único en Go, sin servidor ni estado.
 
 ![Arquitectura de mkdocx](img/arquitectura.png)
 
