@@ -53,12 +53,14 @@ Go estable más reciente, genera `SHA256SUMS` y usa la entrada de [CHANGELOG.md]
 notas. La CI (`ci.yml`) revisa cada push y una vez por semana.
 
 ## Fuente
-Los documentos nuevos usan **Arial** (títulos y texto) y Consolas para código. Con `--base` se respeta la fuente de la plantilla. Para cambiar el default, edita `DefaultFont` en `internal/render/render.go`.
+Los documentos nuevos usan **Arial** (títulos y texto) y Consolas para código. Con `--base` se respeta la fuente de la plantilla; si define los estilos `Code`, `Code Char` o `Hyperlink`, mandan sobre el formato de código y enlaces. Para cambiar el default, edita `DefaultFont` en `internal/render/render.go`.
 
 ## Limitaciones
 - Plantillas: solo `{{clave}}` / `{{a.b}}` planas (sin bucles ni arrays).
 - Markdown: sin notas al pie, HTML embebido, fórmulas ni tachado.
-- Imágenes: solo PNG y JPEG locales; las remotas se convierten en enlace.
+- Imágenes: solo PNG y JPEG locales; las remotas se convierten en enlace y un SVG avisa y deja su
+  texto alternativo. Para SVG, Mermaid, notas al pie o índice usa
+  [`preparar.py`](skills/mkdocx/scripts/preparar.py), de la skill.
 - `--base`: el cuerpo de la plantilla debe estar vacío (el contenido se añade al final).
 
 ## Errores conocidos
@@ -66,7 +68,7 @@ Comprobados en diciembre de 2026:
 
 - **`fill` no reemplaza ni avisa** (tampoco con `--strict`) los marcadores dentro de cuadros de texto,
   controles de contenido, tablas anidadas o texto insertado con control de cambios.
-- Una imagen local que no existe, o en formato no admitido, detiene todo el documento.
+- Una imagen local que no existe, o en un formato no admitido que no sea SVG, detiene todo el documento.
 - Un `.md` con BOM UTF-8 deja el primer título como texto.
 - Las listas de tareas salen como `[ ]` y `[x]`.
 - `build --help` responde con error en vez de la ayuda.

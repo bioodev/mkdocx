@@ -14,7 +14,7 @@ internal/md/         Markdown → modelo de bloques (goldmark)
 internal/render/     bloques → docx (docxgo); plantilla base; numeración; ajustes de estilos
 internal/fill/       relleno de {{clave}} en plantillas; unión de marcadores partidos
 internal/ooxml/      edición del zip de un .docx
-skills/mkdocx/       skill para agentes e instalador
+skills/mkdocx/       skill para agentes, instalador y preparación del Markdown
 ```
 
 | Paquete | Responsabilidad |
@@ -33,7 +33,11 @@ skills/mkdocx/       skill para agentes e instalador
 - **`fill`**: lee el JSON → abre la plantilla → normaliza marcadores → reemplaza → escribe el
   `.docx` y avisa de los marcadores sin dato.
 
-Los ajustes que docxgo no expone (numeración, fuente de títulos, color) se aplican editando el XML
+La skill trae además `scripts/preparar.py` (Python, biblioteca estándar): traduce Mermaid, Trama,
+SVG, notas e índice a lo que `build` admite, lo llama y ajusta las imágenes. El binario no depende de
+él.
+
+Los ajustes que docxgo no expone (numeración, fuente de títulos, color, estilos de código y enlace) se aplican editando el XML
 del zip al final, con `ooxml.EditZip`.
 
 ## Dependencias
@@ -46,6 +50,7 @@ del zip al final, con `ooxml.EditZip`.
 
 Pruebas en `cmd/mkdocx` (subcomandos de punta a punta), `internal/md`, `internal/render` e
 `internal/fill`, con archivos de `testdata/`. Sin red. `make test` las corre con `go vet`.
+La preparación se prueba con `python3 -I tests/test_preparar.py`.
 
 ## CI y releases
 

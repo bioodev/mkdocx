@@ -21,8 +21,13 @@ import (
 
 // Options son los metadatos opcionales y la plantilla base del documento.
 // Base es la ruta de un .docx (cuerpo vacío) cuyo encabezado, pie, estilos y
-// márgenes se conservan; el contenido se añade a continuación.
-type Options struct{ Title, Author, Base string }
+// márgenes se conservan; el contenido se añade a continuación. Si define los estilos
+// Code, CodeChar o Hyperlink, mandan sobre el formato fijo de mkdocx.
+// Warn recibe los avisos de lo que no se pudo insertar; puede ser nil.
+type Options struct {
+	Title, Author, Base string
+	Warn                func(string)
+}
 
 // DefaultFont es la fuente de los documentos nuevos (sin --base).
 const DefaultFont = "Arial"
@@ -44,6 +49,9 @@ func newDocument() (domain.Document, error) {
 
 // maxImageWidthPx y maxImageHeightPx son el área útil aproximada (6,5" x 9"
 // a 96 dpi); las imágenes se escalan manteniendo la proporción.
+// fullWidthPct es el 100 % en las unidades de w:tblW (cincuentavos de punto porcentual).
+const fullWidthPct = 5000
+
 const (
 	maxImageWidthPx  = 624
 	maxImageHeightPx = 864
@@ -60,16 +68,21 @@ type renderer struct {
 	doc     domain.Document
 	baseDir string
 	ordered []int // inicio de cada lista ordenada emitida (una instancia de numeración cada una)
+	styles  baseStyles
+	warn    func(string)
 }
 
 // Render devuelve el contenido de un .docx. Las rutas de imagen relativas se
 // resuelven contra baseDir.
 func Render(blocks []md.Block, baseDir string, meta Options) ([]byte, error) {
-	r := &renderer{baseDir: baseDir}
+	r := &renderer{baseDir: baseDir, warn: meta.Warn}
 	var err error
 	if meta.Base != "" {
 		r.doc, err = docx.OpenDocument(meta.Base)
 		if err != nil {
+			return nil, &InputError{fmt.Errorf("plantilla base no válida %s: %v", meta.Base, err)}
+		}
+		if r.styles, err = readBaseStyles(meta.Base); err != nil {
 			return nil, &InputError{fmt.Errorf("plantilla base no válida %s: %v", meta.Base, err)}
 		}
 	} else if r.doc, err = newDocument(); err != nil {
@@ -95,8 +108,11 @@ func Render(blocks []md.Block, baseDir string, meta Options) ([]byte, error) {
 		return nil, fmt.Errorf("escribir docx: %w", err)
 	}
 	out, err := injectNumbering(buf.Bytes(), r.ordered)
-	if err != nil || meta.Base != "" {
-		return out, err // con --base se respeta la fuente de la plantilla
+	if err != nil {
+		return nil, err
+	}
+	if meta.Base != "" {
+		return useBaseStyles(out, r.styles) // con --base se respeta el formato de la plantilla
 	}
 	return useDefaultFont(out)
 }
@@ -198,6 +214,11 @@ func (r *renderer) codeBlock(b md.CodeBlock) error {
 		p, err := r.doc.AddParagraph()
 		if err != nil {
 			return err
+		}
+		if r.styles.code {
+			if err := p.SetStyle("Code"); err != nil {
+				return err
+			}
 		}
 		if err := p.SetSpacingBefore(0); err != nil {
 			return err
@@ -319,6 +340,10 @@ func (r *renderer) table(t md.Table) error {
 	if err := tbl.SetStyle(domain.TableStyleGrid); err != nil {
 		return err
 	}
+	// Ancho completo: con ancho automático y sin columnas medidas, Word la deja angosta.
+	if err := tbl.SetWidth(domain.TableWidth{Type: domain.WidthPct, Value: fullWidthPct}); err != nil {
+		return err
+	}
 	fill := func(i int, cells [][]md.Inline, bold bool) error {
 		row, err := tbl.Row(i)
 		if err != nil {
@@ -384,6 +409,9 @@ func (r *renderer) image(im md.Image) error {
 	}
 	cfg, format, err := image.DecodeConfig(f)
 	f.Close()
+	if strings.EqualFold(filepath.Ext(path), ".svg") {
+		return r.skipImage(im, "imagen SVG no soportada (convierte a PNG): "+path)
+	}
 	if err != nil || (format != "png" && format != "jpeg") {
 		return &InputError{fmt.Errorf("imagen no soportada (solo PNG y JPEG): %s", path)}
 	}
@@ -394,6 +422,26 @@ func (r *renderer) image(im md.Image) error {
 	}
 	_, err = p.AddImageWithSize(path, domain.NewImageSize(w, h))
 	return err
+}
+
+// skipImage avisa y deja el texto alternativo en el lugar de la imagen.
+func (r *renderer) skipImage(im md.Image, reason string) error {
+	if r.warn != nil {
+		r.warn(reason)
+	}
+	p, err := r.doc.AddParagraph()
+	if err != nil {
+		return err
+	}
+	alt := im.Alt
+	if alt == "" {
+		alt = filepath.Base(im.Path)
+	}
+	run, err := p.AddRun()
+	if err != nil {
+		return err
+	}
+	return run.SetText("[Imagen: " + alt + "]")
 }
 
 // fitImage reduce w x h para que quepa en el área útil manteniendo la proporción.

@@ -23,6 +23,7 @@ make test      # go vet + pruebas
 make build     # bin/mkdocx
 make size      # build y falla si el binario supera 10 MB
 make vuln      # govulncheck
+python3 -I tests/test_preparar.py   # preparación del Markdown de la skill
 go run ./cmd/mkdocx build testdata/ejemplo.md -o /tmp/ejemplo.docx
 ```
 

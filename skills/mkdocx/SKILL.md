@@ -29,9 +29,24 @@ Las imágenes relativas se resuelven respecto al `.md` (o al cwd si la entrada e
 Títulos `#`–`######`, párrafos, `**negrita**`, `*cursiva*`, `` `código` ``, enlaces y autoenlaces `<https://…>`, escapes (`\*`) y entidades (`&amp;`), listas con viñetas y numeradas (anidadas, numeración real de Word, respetan el número inicial `3.`), bloques de código (con sangría conservada), citas `>`, tablas GFM (la primera fila va en negrita), bloques dentro de ítems de lista y de citas, imágenes PNG/JPEG locales (se escalan al área de página) y saltos de página con `<!-- pagebreak -->`.
 
 Fuente: Arial para texto y títulos, Consolas para código; con `--base` manda la fuente de la plantilla.
+Si la base define `Code`, `Code Char` o `Hyperlink`, esos estilos mandan en código y enlaces. Las
+tablas ocupan el ancho de la página. Un SVG avisa y deja su texto alternativo.
 
 ### No soportado (se avisa o se ignora)
 Front matter YAML (solo si el `---` inicial va seguido de una línea no vacía), HTML embebido, tachado, `---` (regla horizontal) e imágenes dentro de texto en línea se avisan en stderr y se ignoran. Las imágenes remotas (`http(s)://`) se convierten en un enlace con aviso. Notas al pie (`[^1]`) y fórmulas **no** se interpretan: salen como texto literal, sin aviso.
+
+## Markdown con diagramas, SVG, notas o índice
+Si el documento tiene algo de lo «no soportado», usa el script de esta skill en vez de `build`:
+```bash
+python3 <directorio-de-este-skill>/scripts/preparar.py informe.md -o informe.docx [--base empresa.docx]
+```
+- Dibuja ```` ```mermaid ```` ([mermaid-pele](https://github.com/bioodev/mermaid-pele) o `mmdc`) y ```` ```trama ```` o
+  enlaces a `.trama` (`--trama-dir`, un repo de [Trama](https://github.com/bioodev/trama)).
+- Convierte SVG y las imágenes en `<img>`/`<picture>` (`rsvg-convert`), a unas 300 ppp.
+- El título de una imagen (`![x](a.png "Título")`) pasa a pie «Figura N».
+- Listas de tareas con casillas, notas al pie (al final), `[TOC]` (sin números de página) y `\newpage`.
+- Son opcionales: si falta una herramienta, avisa y sigue. Lee los avisos y cuéntalos; no instales
+  nada sin permiso.
 
 ## Plantilla base (cabecera con logo, pie, estilos)
 `--base` añade el contenido Markdown a un `.docx` existente conservando su cabecera, pie, estilos y márgenes. **El cuerpo de la base debe estar vacío**: si tiene texto de ejemplo, el contenido se añade después.

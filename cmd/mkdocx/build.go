@@ -47,7 +47,8 @@ func cmdBuild(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 	if in != "-" {
 		baseDir = filepath.Dir(in)
 	}
-	data, err := render.Render(res.Blocks, baseDir, render.Options{Title: *title, Author: *author, Base: *base})
+	warn := func(w string) { fprintln(stderr, "aviso:", w) }
+	data, err := render.Render(res.Blocks, baseDir, render.Options{Title: *title, Author: *author, Base: *base, Warn: warn})
 	if err != nil {
 		return asUserIfInput(err)
 	}

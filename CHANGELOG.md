@@ -2,6 +2,18 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [Sin publicar]
+
+### Añadido
+- Skill: `scripts/preparar.py` genera el `.docx` desde Markdown con Mermaid, Trama, SVG, pies de
+  figura, tareas, notas al pie, índice y saltos de página.
+- Con `--base`, los estilos `Code`, `Code Char` y `Hyperlink` de la plantilla mandan sobre el formato
+  fijo de código y enlaces.
+
+### Cambiado
+- Las tablas ocupan el ancho de la página.
+- Una imagen SVG avisa y deja su texto alternativo, en vez de detener el documento.
+
 ## [v0.2.1] - 2026-12-31
 
 ### Seguridad
