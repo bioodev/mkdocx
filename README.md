@@ -1,11 +1,32 @@
+<div align="center">
+
 <h1>
   <img src="docs/assets/logo-card.svg" alt="mkdocx" width="390">
 </h1>
 
-**De .md a .docx, con tus plantillas y sin Word.**
+<p><b>De .md a .docx, con tus plantillas y sin Word.</b></p>
 
-CLI en Go, liviano y sin dependencias de runtime, que genera `.docx` desde Markdown y rellena plantillas.
-No necesita Word ni LibreOffice. Pensado para que tu agente de código entregue en Word.
+<p>CLI en Go, liviano y sin dependencias de runtime, que genera <code>.docx</code><br>desde Markdown y rellena plantillas, sin Word ni LibreOffice.</p>
+
+<p>
+  <a href="https://github.com/bioodev/mkdocx/actions/workflows/ci.yml"><img src="https://github.com/bioodev/mkdocx/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/bioodev/mkdocx/releases"><img src="https://img.shields.io/github/v/release/bioodev/mkdocx" alt="Release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licencia-MIT-blue" alt="Licencia MIT"></a>
+  <a href="https://skills.sh/bioodev/mkdocx"><img src="https://skills.sh/b/bioodev/mkdocx" alt="skills.sh"></a>
+</p>
+
+<p>
+  <a href="#cómo-funciona">Cómo funciona</a> ·
+  <a href="#instalar">Instalación</a> ·
+  <a href="docs/README.md">Documentación</a> ·
+  <a href="CHANGELOG.md">Cambios</a>
+</p>
+
+<p><img src="docs/img/loop.gif" alt="Animación: de un informe en Markdown a un documento Word con mkdocx (recreación)" width="560"></p>
+
+</div>
+
+Pensado para que tu agente de código entregue en Word.
 
 <img src="docs/img/ejemplo.png" width="520" alt="Documento Word generado desde Markdown, visto en OnlyOffice">
 
@@ -28,8 +49,6 @@ código van en un recuadro gris y las tablas con bordes suaves y encabezado somb
 - Binario estático de ~5 MB (`make size` falla si supera 10 MB).
 - Dependencias: [docxgo](https://github.com/mmonterroca/docxgo) v2.20.1 y goldmark v1.8.8.
 - Skill para agentes: [`skills/mkdocx/SKILL.md`](skills/mkdocx/SKILL.md).
-
-[![skills.sh](https://skills.sh/b/bioodev/mkdocx)](https://skills.sh/bioodev/mkdocx)
 
 ## Cómo funciona
 ![Arquitectura de mkdocx: build convierte Markdown y fill rellena plantillas](docs/img/arquitectura.png)
