@@ -20,6 +20,14 @@ mkdocx base  -o base.docx --logo logo.png --footer "Empresa" --title-color "#038
 mkdocx build entrada.md --base base.docx -o salida.docx       # usa la base (cabecera, pie, estilos)
 ```
 
+`title`, `author` y `date` del front matter YAML quedan como propiedades del documento (no se ven en
+la página); `--title` y `--author` mandan sobre el archivo. `lang` (p. ej. `es-CL`) fija el idioma del
+corrector ortográfico.
+
+Los alerts de GitHub (`> [!NOTE]`, `TIP`, `IMPORTANT`, `WARNING`, `CAUTION`) salen como recuadros con
+título y color, también con `--base`. Sin plantilla, las citas llevan barra lateral, los bloques de
+código van en un recuadro gris y las tablas con bordes suaves y encabezado sombreado; con `--base` mandan los estilos `Quote` y `Code` de la plantilla.
+
 - Binario estático de ~5 MB (`make size` falla si supera 10 MB).
 - Dependencias: [docxgo](https://github.com/mmonterroca/docxgo) v2.20.1 y goldmark v1.8.8.
 - Skill para agentes: [`skills/mkdocx/SKILL.md`](skills/mkdocx/SKILL.md).
@@ -57,7 +65,12 @@ Los documentos nuevos usan **Arial** (títulos y texto) y Consolas para código.
 
 ## Limitaciones
 - Plantillas: solo `{{clave}}` / `{{a.b}}` planas (sin bucles ni arrays).
-- Markdown: sin notas al pie, HTML embebido, fórmulas ni tachado.
+- Markdown: sin notas al pie, HTML embebido, fórmulas, `custom-style` ni bloques `:::`; salen como
+  texto, con aviso.
+- Recuadros: las tablas dentro de una cita o alerta quedan fuera del recuadro, y las listas anidadas
+  corren la barra.
+- Front matter: solo `title`, `author`, `date` (AAAA-MM-DD) y `lang`; las demás claves se avisan.
+  Con `--base`, `lang` se ignora con aviso: manda el idioma de la plantilla.
 - Imágenes: solo PNG y JPEG locales; las remotas se convierten en enlace y un SVG avisa y deja su
   texto alternativo. Para SVG, Mermaid, notas al pie o índice usa
   [`preparar.py`](skills/mkdocx/scripts/preparar.py), de la skill.

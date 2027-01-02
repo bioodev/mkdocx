@@ -2,6 +2,7 @@ package render
 
 import (
 	"archive/zip"
+	"bytes"
 	"io"
 	"regexp"
 	"strings"
@@ -74,5 +75,46 @@ func useBaseStyles(src []byte, styles baseStyles) ([]byte, error) {
 			}
 			return run
 		})
+	})
+}
+
+var (
+	defaultSpacing = regexp.MustCompile(`(?s)(<w:pPrDefault>.*?<w:spacing[^>]*?w:after=")0(")`)
+	tableGrid      = regexp.MustCompile(`(?s)(<w:style [^>]*w:styleId="TableGrid".*?)(<w:tblPr>)`)
+	listSpacing    = regexp.MustCompile(`(?s)(<w:style [^>]*w:styleId="ListParagraph".*?<w:spacing[^>]*?w:after=")80(")`)
+)
+
+// useDefaultSpacing da aire a los documentos sin plantilla: espacio entre
+// párrafos y listas compactas. Las celdas de tabla quedan como estaban.
+func useDefaultSpacing(src []byte) ([]byte, error) {
+	return ooxml.EditZip(src, func(name string, data []byte) []byte {
+		if name == "word/document.xml" {
+			return padFrames(data)
+		}
+		if name != "word/styles.xml" {
+			return data
+		}
+		data = defaultSpacing.ReplaceAll(data, []byte("${1}120${2}"))
+		data = listSpacing.ReplaceAll(data, []byte("${1}40${2}"))
+		data = tableGrid.ReplaceAll(data, []byte(`${1}<w:pPr><w:spacing w:after="0"/></w:pPr>${2}`))
+		// Bordes suaves y margen dentro de cada celda.
+		return tableStyle.ReplaceAllFunc(data, func(style []byte) []byte {
+			style = bytes.ReplaceAll(style, []byte(`w:color="auto"`), []byte(`w:color="D0D7DE"`))
+			return bytes.Replace(style, []byte("</w:tblBorders>"), []byte(`</w:tblBorders><w:tblCellMar>`+
+				`<w:top w:w="60" w:type="dxa"/><w:left w:w="120" w:type="dxa"/>`+
+				`<w:bottom w:w="60" w:type="dxa"/><w:right w:w="120" w:type="dxa"/></w:tblCellMar>`), 1)
+		})
+	})
+}
+
+var (
+	tableStyle = regexp.MustCompile(`(?s)<w:style [^>]*w:styleId="TableGrid".*?</w:style>`)
+	frameSide  = regexp.MustCompile(`<w:(top|bottom|left|right) (w:val="single" w:sz="4" w:color="D0D7DE")`)
+)
+
+// padFrames separa el texto del marco del código; docxgo no expone w:space.
+func padFrames(document []byte) []byte {
+	return paragraph.ReplaceAllFunc(document, func(p []byte) []byte {
+		return frameSide.ReplaceAll(p, []byte(`<w:${1} ${2} w:space="6"`))
 	})
 }

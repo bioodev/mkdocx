@@ -2,6 +2,7 @@ package md
 
 import (
 	"bytes"
+	"slices"
 	"strings"
 
 	"github.com/yuin/goldmark"
@@ -18,6 +19,8 @@ const pageBreakMarker = "<!-- pagebreak -->"
 type Result struct {
 	Blocks   []Block
 	Warnings []string
+	// Title, Author, Date (AAAA-MM-DD) y Lang (es-CL) vienen del front matter.
+	Title, Author, Date, Lang string
 }
 
 // Parse convierte Markdown en bloques. Nunca devuelve nil en Blocks.
@@ -42,13 +45,14 @@ func stripFrontMatter(src []byte, res *Result) []byte {
 	if !ok || len(rest) == 0 || rest[0] == '\n' || rest[0] == '\r' {
 		return src
 	}
+	block := rest
 	for len(rest) > 0 {
 		line := rest
 		if i := bytes.IndexByte(line, '\n'); i >= 0 {
 			line = line[:i+1]
 		}
 		if isFrontMatterEnd(line) {
-			res.Warnings = append(res.Warnings, "front matter YAML ignorado")
+			frontMatter(string(block[:len(block)-len(rest)]), res)
 			return rest[len(line):]
 		}
 		rest = rest[len(line):]
@@ -93,7 +97,7 @@ func (p *parser) blocks(parent ast.Node) []Block {
 		case *ast.FencedCodeBlock, *ast.CodeBlock:
 			out = append(out, CodeBlock{Text: p.lines(n)})
 		case *ast.Blockquote:
-			out = append(out, Quote{Blocks: p.blocks(v)})
+			out = append(out, p.quote(v))
 		case *extast.Table:
 			out = append(out, p.table(v))
 		default:
@@ -192,7 +196,7 @@ func (p *parser) listItemBlock(c ast.Node) (Block, bool) {
 	case *ast.FencedCodeBlock, *ast.CodeBlock:
 		return CodeBlock{Text: p.lines(c)}, true
 	case *ast.Blockquote:
-		return Quote{Blocks: p.blocks(c)}, true
+		return p.quote(v), true
 	case *extast.Table:
 		return p.table(v), true
 	case *ast.Heading:
@@ -222,6 +226,15 @@ func (p *parser) misc(c ast.Node) (Block, bool) {
 
 func (p *parser) table(t *extast.Table) Table {
 	out := Table{}
+	if slices.ContainsFunc(t.Alignments, func(a extast.Alignment) bool { return a == extast.AlignCenter || a == extast.AlignRight }) {
+		for _, a := range t.Alignments {
+			align := ""
+			if a == extast.AlignCenter || a == extast.AlignRight {
+				align = a.String()
+			}
+			out.Align = append(out.Align, align)
+		}
+	}
 	for r := t.FirstChild(); r != nil; r = r.NextSibling() {
 		var row [][]Inline
 		for c := r.FirstChild(); c != nil; c = c.NextSibling() {
@@ -238,7 +251,9 @@ func (p *parser) table(t *extast.Table) Table {
 
 // inlines aplana los hijos de n y fusiona tramos contiguos con el mismo formato.
 func (p *parser) inlines(n ast.Node, st Inline) []Inline {
-	return mergeInlines(p.walk(n, st))
+	out := mergeInlines(p.walk(n, st))
+	p.warnLiteral(out)
+	return out
 }
 
 // rawInlines es como inlines pero sin resolver escapes ni entidades (código).
@@ -259,7 +274,7 @@ func mergeInlines(list []Inline) []Inline {
 }
 
 func sameStyle(a, b Inline) bool {
-	return a.Bold == b.Bold && a.Italic == b.Italic && a.Code == b.Code && a.URL == b.URL
+	return a.Bold == b.Bold && a.Italic == b.Italic && a.Code == b.Code && a.Strike == b.Strike && a.URL == b.URL
 }
 
 // unescapeText resuelve escapes (`\*`) y entidades (`&amp;`, `&#169;`) igual que
@@ -356,6 +371,10 @@ func (p *parser) walk(n ast.Node, st Inline) []Inline {
 			}
 			out = append(out, p.walk(v, s)...)
 		case *ast.Link:
+			// `[^1]: palabra` se lee como definición de enlace y la nota desaparece.
+			if strings.HasPrefix(p.plain(v), "^") {
+				p.warn(footnoteWarning)
+			}
 			s := st
 			s.URL = string(v.Destination)
 			out = append(out, p.walk(v, s)...)
@@ -369,8 +388,9 @@ func (p *parser) walk(n ast.Node, st Inline) []Inline {
 		case *ast.RawHTML:
 			p.warn("HTML embebido ignorado")
 		case *extast.Strikethrough:
-			p.warn("tachado no soportado: se muestra sin formato")
-			out = append(out, p.walk(v, st)...)
+			s := st
+			s.Strike = true
+			out = append(out, p.walk(v, s)...)
 		default:
 			out = append(out, p.walk(c, st)...)
 		}

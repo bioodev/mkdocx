@@ -7,11 +7,23 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 ### Añadido
 - Skill: `scripts/preparar.py` genera el `.docx` desde Markdown con Mermaid, Trama, SVG, pies de
   figura, tareas, notas al pie, índice y saltos de página.
+- Texto tachado (`~~texto~~`).
+- Alerts de GitHub (`> [!NOTE]` y demás) como recuadros con título y color.
+- Alineación de columnas de las tablas y encabezado repetido en cada página.
+- `title`, `author` y `date` del front matter quedan como propiedades del documento, y `lang` fija
+  el idioma del corrector.
+- Aviso para notas al pie, fórmulas, `custom-style` y bloques `:::`, que no se interpretan.
 - Con `--base`, los estilos `Code`, `Code Char` y `Hyperlink` de la plantilla mandan sobre el formato
   fijo de código y enlaces.
 
 ### Cambiado
 - Las tablas ocupan el ancho de la página.
+- Sin `--base`, las citas llevan barra lateral, el código va en un recuadro gris con letra de 9,5 pt
+  y las tablas tienen bordes suaves, margen en las celdas y encabezado sombreado.
+- Sin `--base`, hay espacio entre párrafos y alrededor de listas, tablas y recuadros, y las listas
+  son más compactas.
+- Con `--base`, indicar solo el título o solo el autor conserva el resto de propiedades de la
+  plantilla.
 - Una imagen SVG avisa y deja su texto alternativo, en vez de detener el documento.
 
 ## [v0.2.1] - 2026-12-31

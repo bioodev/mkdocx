@@ -257,18 +257,21 @@ func TestRenderCitaConBloques(t *testing.T) {
 	}
 }
 
+// Las líneas de un bloque no se separan entre sí; solo la última lleva el
+// espacio que la aparta de lo que sigue.
 func TestRenderCodigoSinEspaciado(t *testing.T) {
-	doc := build(t, "```\n    x\n```\n", ".")["word/document.xml"]
+	doc := build(t, "```\n    x\n    y\n```\n", ".")["word/document.xml"]
 	if !strings.Contains(doc, `xml:space="preserve">    x<`) {
 		t.Fatalf("no se conservó la sangría del código: %s", doc)
 	}
+	var lines []string
 	for _, m := range regexp.MustCompile(`(?s)<w:p(?:>| ).*?</w:p>`).FindAllString(doc, -1) {
-		if !strings.Contains(m, "Consolas") {
-			continue
+		if strings.Contains(m, "Consolas") {
+			lines = append(lines, m)
 		}
-		if !strings.Contains(m, `w:before="0"`) || !strings.Contains(m, `w:after="0"`) {
-			t.Fatalf("el párrafo de código no tiene espaciado 0: %s", m)
-		}
+	}
+	if len(lines) != 2 || !strings.Contains(lines[0], `w:before="0"`) || !strings.Contains(lines[0], `w:after="0"`) {
+		t.Fatalf("las líneas de código quedan separadas: %q", lines)
 	}
 }
 

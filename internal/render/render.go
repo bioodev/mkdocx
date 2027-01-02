@@ -4,6 +4,7 @@ package render
 
 import (
 	"bytes"
+	"cmp"
 	"fmt"
 	"image"
 	_ "image/jpeg" // registra decodificador para image.DecodeConfig
@@ -26,6 +27,8 @@ import (
 // Warn recibe los avisos de lo que no se pudo insertar; puede ser nil.
 type Options struct {
 	Title, Author, Base string
+	Date                string // creación, AAAA-MM-DD
+	Lang                string // idioma del texto; se ignora con Base
 	Warn                func(string)
 }
 
@@ -70,12 +73,21 @@ type renderer struct {
 	ordered []int // inicio de cada lista ordenada emitida (una instancia de numeración cada una)
 	styles  baseStyles
 	warn    func(string)
+	// template indica que hay plantilla base y sus estilos mandan.
+	template bool
+	box      *box // recuadro en curso
+	// lastBoxed es el último párrafo emitido dentro de un recuadro.
+	lastBoxed domain.Paragraph
+	// last es el último párrafo emitido fuera de las tablas.
+	last domain.Paragraph
+	// afterTable pide separar el próximo párrafo de la tabla anterior.
+	afterTable bool
 }
 
 // Render devuelve el contenido de un .docx. Las rutas de imagen relativas se
 // resuelven contra baseDir.
 func Render(blocks []md.Block, baseDir string, meta Options) ([]byte, error) {
-	r := &renderer{baseDir: baseDir, warn: meta.Warn}
+	r := &renderer{baseDir: baseDir, warn: meta.Warn, template: meta.Base != ""}
 	var err error
 	if meta.Base != "" {
 		r.doc, err = docx.OpenDocument(meta.Base)
@@ -88,8 +100,29 @@ func Render(blocks []md.Block, baseDir string, meta Options) ([]byte, error) {
 	} else if r.doc, err = newDocument(); err != nil {
 		return nil, err
 	}
-	if meta.Title != "" || meta.Author != "" {
-		if err := r.doc.SetMetadata(&domain.Metadata{Title: meta.Title, Creator: meta.Author}); err != nil {
+	if meta.Title != "" || meta.Author != "" || meta.Date != "" {
+		// Se parte de los de la plantilla: lo que no venga se conserva.
+		data := &domain.Metadata{}
+		if current := r.doc.Metadata(); current != nil {
+			*data = *current
+		}
+		data.Title = cmp.Or(meta.Title, data.Title)
+		data.Creator = cmp.Or(meta.Author, data.Creator)
+		if meta.Date != "" {
+			data.Created = meta.Date + "T00:00:00Z"
+		}
+		if err := r.doc.SetMetadata(data); err != nil {
+			return nil, err
+		}
+	}
+	switch {
+	case meta.Lang == "":
+	case meta.Base != "":
+		if r.warn != nil {
+			r.warn("lang ignorado: con --base manda el idioma de la plantilla")
+		}
+	default:
+		if err := r.doc.SetLanguage(&domain.Language{Val: meta.Lang}); err != nil {
 			return nil, err
 		}
 	}
@@ -98,9 +131,22 @@ func Render(blocks []md.Block, baseDir string, meta Options) ([]byte, error) {
 			return nil, err
 		}
 	}
-	for _, b := range blocks {
+	for i, b := range blocks {
+		if i > 0 && r.touching(blocks[i-1], b) {
+			if err := r.last.SetSpacingAfter(0); err != nil {
+				return nil, err
+			}
+			if err := r.spacer(); err != nil {
+				return nil, err
+			}
+		}
 		if err := r.block(b); err != nil {
 			return nil, err
+		}
+		if !r.template {
+			if err := r.breathe(b); err != nil {
+				return nil, err
+			}
 		}
 	}
 	var buf bytes.Buffer
@@ -114,14 +160,18 @@ func Render(blocks []md.Block, baseDir string, meta Options) ([]byte, error) {
 	if meta.Base != "" {
 		return useBaseStyles(out, r.styles) // con --base se respeta el formato de la plantilla
 	}
+	if out, err = useDefaultSpacing(out); err != nil {
+		return nil, err
+	}
 	return useDefaultFont(out)
 }
 
 func (r *renderer) block(b md.Block) error {
 	switch v := b.(type) {
 	case md.Heading:
+		r.afterTable = false
 		level := min(max(v.Level, 1), 6)
-		p, err := r.doc.AddParagraph()
+		p, err := r.paragraph()
 		if err != nil {
 			return err
 		}
@@ -130,13 +180,13 @@ func (r *renderer) block(b md.Block) error {
 		}
 		return r.inlines(p, v.Inlines)
 	case md.Paragraph:
-		p, err := r.doc.AddParagraph()
+		p, err := r.paragraph()
 		if err != nil {
 			return err
 		}
 		return r.inlines(p, v.Inlines)
 	case md.Quote:
-		return r.container(v.Blocks, domain.StyleIDQuote)
+		return r.quote(v)
 	case md.CodeBlock:
 		return r.codeBlock(v)
 	case md.List:
@@ -161,7 +211,7 @@ func (r *renderer) container(blocks []md.Block, style string) error {
 	for _, b := range blocks {
 		switch v := b.(type) {
 		case md.Paragraph:
-			p, err := r.doc.AddParagraph()
+			p, err := r.paragraph()
 			if err != nil {
 				return err
 			}
@@ -210,13 +260,26 @@ func (r *renderer) containerAt(blocks []md.Block, level int) error {
 // codeBlock emite cada línea del bloque como un párrafo con espaciado 0 (las
 // líneas de código no deben quedar separadas).
 func (r *renderer) codeBlock(b md.CodeBlock) error {
+	// Sin plantilla, el código suelto va en su propio recuadro.
+	if r.box == nil && !r.template {
+		r.box = &box{bar: frameColor, fill: &codeFill, indent: listStep, frame: true}
+		defer func() { r.box = nil }()
+	}
+	var last domain.Paragraph
 	for _, line := range strings.Split(b.Text, "\n") {
-		p, err := r.doc.AddParagraph()
+		p, err := r.paragraph()
 		if err != nil {
 			return err
 		}
 		if r.styles.code {
 			if err := p.SetStyle("Code"); err != nil {
+				return err
+			}
+		}
+		last = p
+		// Dentro de una cita, que no tiene fondo, el código sí lo lleva.
+		if !r.template && r.box.fill == nil {
+			if err := p.SetShading(codeFill); err != nil {
 				return err
 			}
 		}
@@ -229,6 +292,17 @@ func (r *renderer) codeBlock(b md.CodeBlock) error {
 		if err := r.inlines(p, []md.Inline{{Text: line, Code: true}}); err != nil {
 			return err
 		}
+		if !r.template {
+			for _, run := range p.Runs() {
+				if err := run.SetSize(codeSize); err != nil {
+					return err
+				}
+			}
+		}
+	}
+	// El espacio de la última línea separa el bloque de lo que sigue.
+	if !r.template && r.box.frame {
+		return last.SetSpacingAfter(paragraphSpace)
 	}
 	return nil
 }
@@ -246,7 +320,7 @@ func (r *renderer) newNumbering(start int) int {
 func (r *renderer) list(l *md.List, numID, level int) error {
 	lvl := min(level, 8)
 	for _, it := range l.Items {
-		p, err := r.doc.AddParagraph()
+		p, err := r.paragraph()
 		if err != nil {
 			return err
 		}
@@ -254,6 +328,9 @@ func (r *renderer) list(l *md.List, numID, level int) error {
 			return err
 		}
 		if err := p.SetNumbering(domain.NumberingReference{ID: numID, Level: lvl}); err != nil {
+			return err
+		}
+		if err := r.indentItem(p, lvl); err != nil {
 			return err
 		}
 		if err := r.inlines(p, it.Inlines); err != nil {
@@ -288,6 +365,11 @@ func (r *renderer) inlines(p domain.Paragraph, ins []md.Inline) error {
 		}
 		if in.Italic {
 			if err := run.SetItalic(true); err != nil {
+				return err
+			}
+		}
+		if in.Strike {
+			if err := run.SetStrike(true); err != nil {
 				return err
 			}
 		}
@@ -368,6 +450,20 @@ func (r *renderer) table(t md.Table) error {
 					ins[k].Bold = true
 				}
 			}
+			if j < len(t.Align) && t.Align[j] != "" {
+				align := domain.AlignmentCenter
+				if t.Align[j] == "right" {
+					align = domain.AlignmentRight
+				}
+				if err := p.SetAlignment(align); err != nil {
+					return err
+				}
+			}
+			if bold && !r.template {
+				if err := cell.SetShading(codeFill); err != nil {
+					return err
+				}
+			}
 			if err := r.inlines(p, ins); err != nil {
 				return err
 			}
@@ -377,6 +473,13 @@ func (r *renderer) table(t md.Table) error {
 	i := 0
 	if t.Header != nil {
 		if err := fill(0, t.Header, true); err != nil {
+			return err
+		}
+		header, err := tbl.Row(0)
+		if err != nil {
+			return err
+		}
+		if err := header.SetRepeatAsHeader(true); err != nil {
 			return err
 		}
 		i = 1
@@ -416,7 +519,7 @@ func (r *renderer) image(im md.Image) error {
 		return &InputError{fmt.Errorf("imagen no soportada (solo PNG y JPEG): %s", path)}
 	}
 	w, h := fitImage(cfg.Width, cfg.Height)
-	p, err := r.doc.AddParagraph()
+	p, err := r.paragraph()
 	if err != nil {
 		return err
 	}
@@ -429,7 +532,7 @@ func (r *renderer) skipImage(im md.Image, reason string) error {
 	if r.warn != nil {
 		r.warn(reason)
 	}
-	p, err := r.doc.AddParagraph()
+	p, err := r.paragraph()
 	if err != nil {
 		return err
 	}

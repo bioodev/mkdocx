@@ -15,8 +15,8 @@ scripts y agentes de IA, que escriben Markdown con facilidad pero no pueden prod
 ## Alcance
 
 Dentro:
-- Markdown común (títulos, listas anidadas con numeración real, tablas GFM, código, citas, imágenes
-  PNG/JPEG locales, saltos de página).
+- Markdown común (títulos, listas anidadas con numeración real, tablas GFM, código, citas, alerts de GitHub,
+  imágenes PNG/JPEG locales, saltos de página).
 - Plantilla base con logo, pie «Página X de Y» y color de títulos.
 - Relleno de marcadores `{{clave}}` y `{{a.b}}` en cuerpo, cabeceras y pies.
 

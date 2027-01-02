@@ -7,6 +7,7 @@ type Inline struct {
 	Bold   bool
 	Italic bool
 	Code   bool
+	Strike bool
 	URL    string
 }
 
@@ -35,10 +36,15 @@ type CodeBlock struct{ Text string }
 
 // Quote es una cita; se guardan sus bloques para no perder código, tablas o
 // listas anidadas.
-type Quote struct{ Blocks []Block }
+type Quote struct {
+	Blocks []Block
+	Alert  string // NOTE, TIP, IMPORTANT, WARNING o CAUTION; vacío en una cita común
+}
 type Table struct {
 	Header [][]Inline
 	Rows   [][][]Inline
+	// Align tiene "center" o "right" por columna; nil si ninguna lo pide.
+	Align []string
 }
 type Image struct{ Path, Alt string }
 type PageBreak struct{}

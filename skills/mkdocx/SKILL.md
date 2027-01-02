@@ -26,14 +26,19 @@ Con `-o archivo`, stdout imprime solo la ruta generada. Los avisos (`aviso: ...`
 Las imágenes relativas se resuelven respecto al `.md` (o al cwd si la entrada es `-`).
 
 ### Markdown soportado
-Títulos `#`–`######`, párrafos, `**negrita**`, `*cursiva*`, `` `código` ``, enlaces y autoenlaces `<https://…>`, escapes (`\*`) y entidades (`&amp;`), listas con viñetas y numeradas (anidadas, numeración real de Word, respetan el número inicial `3.`), bloques de código (con sangría conservada), citas `>`, tablas GFM (la primera fila va en negrita), bloques dentro de ítems de lista y de citas, imágenes PNG/JPEG locales (se escalan al área de página) y saltos de página con `<!-- pagebreak -->`.
+Títulos `#`–`######`, párrafos, `**negrita**`, `*cursiva*`, `~~tachado~~`, `` `código` ``, enlaces y autoenlaces `<https://…>`, escapes (`\*`) y entidades (`&amp;`), listas con viñetas y numeradas (anidadas, numeración real de Word, respetan el número inicial `3.`), bloques de código (con sangría conservada), citas `>`, alerts de GitHub (`> [!NOTE]`, `TIP`, `IMPORTANT`, `WARNING`, `CAUTION`, con la marca sola en su línea: recuadro con título y color), tablas GFM (la primera fila va en negrita), bloques dentro de ítems de lista y de citas, imágenes PNG/JPEG locales (se escalan al área de página) y saltos de página con `<!-- pagebreak -->`.
 
 Fuente: Arial para texto y títulos, Consolas para código; con `--base` manda la fuente de la plantilla.
 Si la base define `Code`, `Code Char` o `Hyperlink`, esos estilos mandan en código y enlaces. Las
+Sin `--base`, las citas llevan barra lateral, el código va en un recuadro gris y las tablas llevan
+bordes suaves y encabezado sombreado. La alineación de columnas (`:--:`, `--:`) se respeta siempre. Las
 tablas ocupan el ancho de la página. Un SVG avisa y deja su texto alternativo.
 
 ### No soportado (se avisa o se ignora)
-Front matter YAML (solo si el `---` inicial va seguido de una línea no vacía), HTML embebido, tachado, `---` (regla horizontal) e imágenes dentro de texto en línea se avisan en stderr y se ignoran. Las imágenes remotas (`http(s)://`) se convierten en un enlace con aviso. Notas al pie (`[^1]`) y fórmulas **no** se interpretan: salen como texto literal, sin aviso.
+HTML embebido, `---` (regla horizontal) e imágenes dentro de texto en línea se avisan en stderr y se ignoran. Las imágenes remotas (`http(s)://`) se convierten en un enlace con aviso. Notas al pie (`[^1]`), fórmulas, `custom-style` y bloques `:::` **no** se interpretan: salen como texto, con aviso.
+
+### Front matter
+`title`, `author` (texto o lista) y `date` (AAAA-MM-DD) quedan como propiedades del documento; no se ven en la página. `--title` y `--author` mandan. `lang` (p. ej. `es-CL`) fija el idioma del corrector; con `--base` se ignora con aviso. Las demás claves se avisan. Incluye `lang` en los documentos que generes.
 
 ## Markdown con diagramas, SVG, notas o índice
 Si el documento tiene algo de lo «no soportado», usa el script de esta skill en vez de `build`:

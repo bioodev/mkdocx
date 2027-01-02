@@ -34,7 +34,7 @@ func TestParseBlocks(t *testing.T) {
 		{"imagen remota", "![alt](https://x.com/i.png)", []Block{Paragraph{[]Inline{{Text: "alt", URL: "https://x.com/i.png"}}}}},
 		{"pagebreak", "<!-- pagebreak -->", []Block{PageBreak{}}},
 		{"codigo", "```go\nfmt.Println()\n```", []Block{CodeBlock{"fmt.Println()"}}},
-		{"cita", "> hola", []Block{Quote{[]Block{Paragraph{[]Inline{{Text: "hola"}}}}}}},
+		{"cita", "> hola", []Block{Quote{Blocks: []Block{Paragraph{[]Inline{{Text: "hola"}}}}}}},
 		{"xml literal", "a < b & c é 😀", []Block{Paragraph{[]Inline{{Text: "a < b & c é 😀"}}}}},
 		{"escapes y entidades", `\*no\* AT&amp;T &copy;`, []Block{Paragraph{[]Inline{{Text: "*no* AT&T ©"}}}}},
 		{"codigo no desescapa", "`\\*x\\* &amp;`", []Block{Paragraph{[]Inline{{Text: `\*x\* &amp;`, Code: true}}}}},
@@ -45,7 +45,7 @@ func TestParseBlocks(t *testing.T) {
 			{Inlines: []Inline{{Text: "a"}}}, {Inlines: []Inline{{Text: "b"}}}}}}},
 		{"codigo en item", "- a\n\n  ```\n  code\n  ```", []Block{List{Items: []ListItem{
 			{Inlines: []Inline{{Text: "a"}}, Blocks: []Block{CodeBlock{"code"}}}}}}},
-		{"lista dentro de cita", "> - x\n> - y", []Block{Quote{[]Block{List{Items: []ListItem{
+		{"lista dentro de cita", "> - x\n> - y", []Block{Quote{Blocks: []Block{List{Items: []ListItem{
 			{Inlines: []Inline{{Text: "x"}}}, {Inlines: []Inline{{Text: "y"}}}}}}}}},
 		{"items loose", "- uno\n\n  dos\n\n- tres", []Block{List{Items: []ListItem{
 			{Inlines: []Inline{{Text: "uno"}}, Blocks: []Block{Paragraph{[]Inline{{Text: "dos"}}}}},
@@ -76,8 +76,8 @@ func TestFrontMatter(t *testing.T) {
 	})
 	t.Run("front matter válido", func(t *testing.T) {
 		r := parse(t, "---\ntitle: x\n---\n# T")
-		if !strings.Contains(strings.Join(r.Warnings, "|"), "front matter") {
-			t.Errorf("faltan avisos: %v", r.Warnings)
+		if r.Title != "x" {
+			t.Errorf("título %q", r.Title)
 		}
 		if len(r.Blocks) != 1 || !reflect.DeepEqual(r.Blocks[0], Heading{1, []Inline{{Text: "T"}}}) {
 			t.Fatalf("bloques inesperados: %#v", r.Blocks)
@@ -85,8 +85,8 @@ func TestFrontMatter(t *testing.T) {
 	})
 	t.Run("front matter con CRLF", func(t *testing.T) {
 		r := parse(t, "---\r\ntitle: x\r\n---\r\n# T")
-		if !strings.Contains(strings.Join(r.Warnings, "|"), "front matter") {
-			t.Errorf("faltan avisos: %v", r.Warnings)
+		if r.Title != "x" {
+			t.Errorf("título %q", r.Title)
 		}
 	})
 	t.Run("cierre inválido no es front matter", func(t *testing.T) {
@@ -105,9 +105,9 @@ func TestImagenRemotaAvisa(t *testing.T) {
 }
 
 func TestParseWarnings(t *testing.T) {
-	r := parse(t, "---\ntitle: x\n---\n\n# Hola\n\n<div>x</div>\n\n---\n\n~~t~~")
+	r := parse(t, "---\nfoo: x\n---\n\n# Hola\n\n<div>x</div>\n\n---")
 	joined := strings.Join(r.Warnings, "|")
-	for _, want := range []string{"front matter", "HTML", "regla horizontal", "tachado"} {
+	for _, want := range []string{"front matter", "HTML", "regla horizontal"} {
 		if !strings.Contains(joined, want) {
 			t.Errorf("falta aviso %q en %q", want, joined)
 		}

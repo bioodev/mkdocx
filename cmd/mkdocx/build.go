@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"flag"
 	"io"
 	"os"
@@ -48,7 +49,9 @@ func cmdBuild(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 		baseDir = filepath.Dir(in)
 	}
 	warn := func(w string) { fprintln(stderr, "aviso:", w) }
-	data, err := render.Render(res.Blocks, baseDir, render.Options{Title: *title, Author: *author, Base: *base, Warn: warn})
+	data, err := render.Render(res.Blocks, baseDir, render.Options{
+		Title: cmp.Or(*title, res.Title), Author: cmp.Or(*author, res.Author), Date: res.Date, Lang: res.Lang, Base: *base, Warn: warn,
+	})
 	if err != nil {
 		return asUserIfInput(err)
 	}
